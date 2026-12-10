@@ -137,6 +137,45 @@ class SFH16WrapperTest(unittest.TestCase):
         self.assertTrue((self.root/'QC'/(g+'_SFH16_v3tk_v7.6.8_7000_QC.pdf')).is_file())
         self.assert_scratch_clean()
 
+    def test_mass_launcher_runs_without_qc_inputs(self):
+        g = 'NGC4567_8'
+        self.seed(g, variants=True)
+        for suffix in ('kin_maps', 'gas_BIN_maps', 'gas_SPAXEL_maps'):
+            (self.products/g/f'{g}_{suffix}.fits.gz').unlink()
+        (self.bin/'QC_ngist_v3tk_v768_7000.py').unlink()
+        launcher = SOURCE/'Mass_7000_SFH16.sh'
+        self.assertTrue(launcher.is_file(), 'Missing SFH16 mass launcher')
+        shutil.copy2(launcher, self.bin/launcher.name)
+
+        r = subprocess.run(['bash', str(self.bin/launcher.name), '--root',
+                            str(self.products), g+'_SFH16'], cwd=self.root,
+                           env=self.env, text=True, capture_output=True)
+
+        self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
+        self.assertEqual([c[0] for c in self.calls()], ['mass'])
+        run = self.products/(g+'_SFH16')
+        self.assertEqual((run/f'{g}_SFH16_spatial_binning_maps_further.fits').read_bytes(), b'new:mass')
+        self.assertEqual((self.products/g/f'{g}_spatial_binning_maps_further.fits').read_bytes(), b'original:mass')
+        self.assertTrue((self.products/'mass_logs'/f'{g}_SFH16_mass.log').is_file())
+        self.assertFalse((self.root/'QC').exists())
+        self.assert_scratch_clean()
+
+    def test_mass_only_reuses_existing_product_without_qc_inputs(self):
+        g = 'NGC4189'
+        run = self.products/(g+'_SFH16')
+        run.mkdir()
+        output = run/f'{g}_SFH16_spatial_binning_maps_further.fits.gz'
+        output.write_bytes(b'existing:mass')
+
+        r = self.run_wrapper('--mass-only', g)
+
+        self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
+        self.assertIn('REUSE mass', r.stdout)
+        self.assertEqual(output.read_bytes(), b'existing:mass')
+        self.assertEqual(self.calls(), [])
+        self.assertFalse((self.root/'QC').exists())
+        self.assert_scratch_clean()
+
     def test_old_sfh16_duplicates_are_ignored_and_preserved(self):
         g = 'NGC4189'
         self.seed(g)

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# 2026-12-10: Share SFH16 mass processing with the standalone mass launcher.
+# 2026-12-10: Reuse local fixed PHANGS-native FITS cubes before staging a download.
 # 2026-11-02: Reuse existing nonempty SFH16 mass products unless --force.
 # 2026-10-30: Stage missing PHANGS-native cubes as ordinary Mass.sh does.
 # 2026-10-30: Reuse neighbouring 7000 binning/KIN/gas with new SFH16 inputs.
@@ -10,7 +12,8 @@ version=v3tk_v7.6.8_7000
 product_root="/arc/projects/mauve/products/$version"
 [[ -d "$product_root" ]] || product_root="$PWD/$version"
 cube_root="${CUBE_ROOT:-/arc/projects/mauve/cubes/v3tk}"
-output_dir="$PWD/QC"
+output_dir=""
+mass_only=false
 dry_run=false
 force=false
 requested=()
@@ -33,11 +36,18 @@ while [[ $# -gt 0 ]]; do
       shift 2 ;;
     --dry-run) dry_run=true; shift ;;
     --force) force=true; shift ;;
+    --mass-only) mass_only=true; shift ;;
     -h|--help)
-      echo "Usage: bash ${0##*/} [--root DIR] [--cube-root DIR] [--output-dir DIR] [--dry-run] [--force] [GALID ...]"
+      if [[ "$mass_only" == true ]]; then
+        echo "Usage: bash Mass_7000_SFH16.sh [--root DIR] [--cube-root DIR] [--output-dir DIR] [--dry-run] [--force] [GALID ...]"
+        echo "Reads SFH16 CONFIG/LOGFILE/maps/weights and neighbouring 7000 spatial binning."
+        echo "Writes mass logs to the product root's mass_logs directory unless --output-dir is set."
+      else
+        echo "Usage: bash ${0##*/} [--root DIR] [--cube-root DIR] [--output-dir DIR] [--dry-run] [--force] [--mass-only] [GALID ...]"
+        echo "Reads SFH16 CONFIG/LOGFILE/maps/weights; reuses binning/KIN/gas from neighbouring GALID."
+      fi
       echo "Defaults to all 39 cube IDs (40 galaxies); missing inputs are skipped."
       echo "Explicit missing targets fail. GALID may include _SFH16. Runs sequentially."
-      echo "Reads SFH16 CONFIG/LOGFILE/maps/weights; reuses binning/KIN/gas from neighbouring GALID."
       echo "Reuses nonempty SFH16 mass products; --force regenerates and overwrites them."
       exit 0 ;;
     --*) echo "ERROR: unknown option $1" >&2; exit 2 ;;
@@ -64,7 +74,9 @@ for galid in "${requested[@]}"; do
   done
   [[ "$duplicate" == true ]] || selected+=("$galid")
 done
-echo "SFH16 QC: ${#selected[@]} cube IDs selected; full sample = 39 cube IDs / 40 galaxies."
+step=QC
+[[ "$mass_only" == false ]] || step=mass
+echo "SFH16 $step: ${#selected[@]} cube IDs selected; full sample = 39 cube IDs / 40 galaxies."
 # Only the SFH16 mass product is eligible for reuse, never the ordinary one.
 existing_mass_product() {
   local path
@@ -78,14 +90,17 @@ if [[ "$dry_run" == true ]]; then
   for galid in "${selected[@]}"; do
     if [[ "$force" == false ]] && mass_product=$(existing_mass_product "$product_root/${galid}_SFH16" "${galid}_SFH16"); then
       echo "REUSE mass: $mass_product; skip Mass.py and cube staging"
+      [[ "$mass_only" == false ]] || continue
       echo "PLAN ${galid}_SFH16: SFH maps from $product_root/${galid}_SFH16"
-      echo "REUSE $galid: KIN, gas BIN/SPAXEL from $product_root/$galid"
     else
       echo "PLAN ${galid}_SFH16: CONFIG, LOGFILE, SFH maps/weights from $product_root/${galid}_SFH16"
-      echo "REUSE $galid: spatial binning, KIN, gas BIN/SPAXEL from $product_root/$galid"
+      echo "REUSE $galid: spatial binning from $product_root/$galid"
       echo "PLAN Mass.py -g $galid via private input view -> $product_root/${galid}_SFH16/${galid}_SFH16_spatial_binning_maps_further.fits"
     fi
-    echo "PLAN QC: existing QC plotting code via private input view; output $output_dir/${galid}_SFH16_${version}_QC.pdf"
+    if [[ "$mass_only" == false ]]; then
+      echo "REUSE $galid: KIN, gas BIN/SPAXEL from $product_root/$galid"
+      echo "PLAN QC: existing QC plotting code via private input view; output ${output_dir:-$PWD/QC}/${galid}_SFH16_${version}_QC.pdf"
+    fi
   done
   exit 0
 fi
@@ -102,8 +117,14 @@ if [[ -z "$python_bin" ]]; then
   fi
 fi
 command -v "$python_bin" >/dev/null || { echo "ERROR: Python not found: $python_bin" >&2; exit 1; }
-mkdir -p "$output_dir/logs_SFH16"
-output_dir="$(cd "$output_dir" && pwd -P)"
+if [[ "$mass_only" == true ]]; then
+  log_dir="${output_dir:-$product_root/mass_logs}"
+else
+  output_dir="${output_dir:-$PWD/QC}"
+  mkdir -p "$output_dir/logs_SFH16"
+  output_dir="$(cd "$output_dir" && pwd -P)"
+  log_dir="$output_dir/logs_SFH16"
+fi
 work_view="$(mktemp -d "${TMPDIR:-/tmp}/qc_SFH16.XXXXXX")"
 work_view="$(cd "$work_view" && pwd -P)"
 phangs_stage_dir=""
@@ -120,7 +141,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-ln -s "$output_dir" "$work_view/QC"
+[[ "$mass_only" == true ]] || ln -s "$output_dir" "$work_view/QC"
 # Match established FITS spellings, without selecting old SFH16 duplicates.
 find_fits() {
   local folder=$1 prefix=$2 suffix extension path
@@ -140,12 +161,19 @@ prepare_phangs_cube() {
   phangs_args=()
   case "$galid" in NGC4254|NGC4321|NGC4535) ;; *) return 0 ;; esac
   local filename="${galid}_PHANGS_DATACUBE_native.fits"
-  local folder stage_root source rc
+  local fixed_filename="${galid}_PHANGS_DATACUBE_native_fixed.fits"
+  local folder fixed_path stage_root source rc
   stage_root="${PHANGS_STAGING_ROOT:-/scratch}"
   for folder in "${PHANGS_CUBE_ROOT:-}" "$cube_root" "$stage_root"; do
     [[ -n "$folder" ]] || continue
+    fixed_path="$folder/$fixed_filename"
+    if [[ ( -f "$fixed_path" && -s "$fixed_path" ) || ( -f "$fixed_path.gz" && -s "$fixed_path.gz" ) ]]; then
+      echo "Found local fixed PHANGS cube: $fixed_path[.gz]"
+      phangs_args=(--phangs-cube-root "$folder")
+      return 0
+    fi
     if [[ -s "$folder/$filename" || -s "$folder/$filename.gz" ]]; then
-      echo "Using local PHANGS cube: $folder/$filename[.gz]"
+      echo "Found local PHANGS cube: $folder/$filename[.gz]"
       phangs_args=(--phangs-cube-root "$folder")
       return 0
     fi
@@ -177,6 +205,11 @@ for galid in "${selected[@]}"; do
   original_dir="$product_root/$galid"
   reuse_mass=false
   if [[ "$force" == false ]] && mass_product=$(existing_mass_product "$run_dir" "$run_id"); then
+    if [[ "$mass_only" == true ]]; then
+      echo "REUSE mass: $mass_product; skip Mass.py and cube staging"
+      passed=$((passed+1))
+      continue
+    fi
     reuse_mass=true
   fi
   missing=()
@@ -188,9 +221,11 @@ for galid in "${selected[@]}"; do
     binning=$(find_fits "$original_dir" "$galid" spatial_binning_maps SPATIAL_BINNING_maps) || missing+=("$original_dir/${galid}_spatial_binning_maps.fits[.gz]")
   fi
   sfh_map=$(find_fits "$run_dir" "$run_id" sfh_maps SFH_maps) || missing+=("$run_dir/${run_id}_sfh_maps.fits[.gz]")
-  kin=$(find_fits "$original_dir" "$galid" kin_maps KIN_maps) || missing+=("$original_dir/${galid}_kin_maps.fits[.gz]")
-  gas_bin=$(find_fits "$original_dir" "$galid" gas_bin_maps gas_BIN_maps GAS_BIN_maps) || missing+=("$original_dir/${galid}_gas_bin_maps.fits[.gz]")
-  gas_spaxel=$(find_fits "$original_dir" "$galid" gas_spaxel_maps gas_SPAXEL_maps GAS_SPAXEL_maps) || missing+=("$original_dir/${galid}_gas_spaxel_maps.fits[.gz]")
+  if [[ "$mass_only" == false ]]; then
+    kin=$(find_fits "$original_dir" "$galid" kin_maps KIN_maps) || missing+=("$original_dir/${galid}_kin_maps.fits[.gz]")
+    gas_bin=$(find_fits "$original_dir" "$galid" gas_bin_maps gas_BIN_maps GAS_BIN_maps) || missing+=("$original_dir/${galid}_gas_bin_maps.fits[.gz]")
+    gas_spaxel=$(find_fits "$original_dir" "$galid" gas_spaxel_maps gas_SPAXEL_maps GAS_SPAXEL_maps) || missing+=("$original_dir/${galid}_gas_spaxel_maps.fits[.gz]")
+  fi
   if [[ ${#missing[@]} -gt 0 ]]; then
     echo "SKIP $run_id: missing ${missing[*]}"
     if [[ "$explicit" == true ]]; then failed=$((failed+1)); else skipped=$((skipped+1)); fi
@@ -201,7 +236,6 @@ for galid in "${selected[@]}"; do
   # this binning map needs a private temporary copy. All other inputs are links.
   run_view="$work_view/$galid"
   mkdir "$run_view"
-  ln -s "$galid" "$work_view/$run_id"
   if [[ "$reuse_mass" == false ]]; then
     binning_alias="$run_view/${run_id}_spatial_binning_maps.fits"
     [[ "$binning" != *.gz ]] || binning_alias+=.gz
@@ -211,17 +245,20 @@ for galid in "${selected[@]}"; do
     ln -s "$sfh_weights" "$run_view/${run_id}_sfh_weights.fits"
   fi
   ln -s "$sfh_map" "$run_view/${run_id}_sfh_maps.fits"
-  ln -s "$kin" "$run_view/${run_id}_kin_maps.fits"
-  ln -s "$gas_bin" "$run_view/${run_id}_gas_bin_maps.fits"
-  ln -s "$gas_spaxel" "$run_view/${run_id}_gas_spaxel_maps.fits"
-  mass_log="$output_dir/logs_SFH16/${run_id}_mass.log"
-  qc_log="$output_dir/logs_SFH16/${run_id}_qc.log"
+  if [[ "$mass_only" == false ]]; then
+    ln -s "$galid" "$work_view/$run_id"
+    ln -s "$kin" "$run_view/${run_id}_kin_maps.fits"
+    ln -s "$gas_bin" "$run_view/${run_id}_gas_bin_maps.fits"
+    ln -s "$gas_spaxel" "$run_view/${run_id}_gas_spaxel_maps.fits"
+  fi
   fresh_mass="$run_view/${run_id}_spatial_binning_maps_further.fits"
   if [[ "$reuse_mass" == true ]]; then
     echo "REUSE mass: $mass_product; skip Mass.py and cube staging"
   else
+    mkdir -p "$log_dir"
+    mass_log="$log_dir/${run_id}_mass.log"
     echo "MASS $run_id -> $mass_log"
-    echo "REUSE $galid: $binning; $kin; $gas_bin; $gas_spaxel"
+    echo "REUSE $galid: $binning"
     if {
       printf 'SFH16 source: %s\nOriginal 7000 binning: %s\nSFH maps: %s\nSFH weights: %s\n' \
         "$run_dir" "$binning" "$sfh_map" "$sfh_weights"
@@ -245,6 +282,12 @@ for galid in "${selected[@]}"; do
     mass_product="$run_dir/${run_id}_spatial_binning_maps_further.fits"
     mv -f -- "$fresh_mass" "$mass_product"
   fi
+  if [[ "$mass_only" == true ]]; then
+    echo "PASS $run_id"
+    passed=$((passed+1))
+    continue
+  fi
+  qc_log="$log_dir/${run_id}_qc.log"
   ln -s "$mass_product" "$fresh_mass"
   echo "QC $run_id -> $qc_log"
   # Override only QC's top-level data_folder assignment in memory. The actual

@@ -20,6 +20,13 @@ The MAUVE directory tree is assumed to look like::
 
 Pass a different root path with ``--root`` if your tree lives elsewhere.
 
+Changes (2026-12-10)
+-----------------------
+* Accept nonempty fixed PHANGS-native cubes in --phangs-cube-root, while
+  preserving priority for the fixed cube under --cube-root.
+* Preserve pPXF's fixed-velocity SSP rebinning for NumPy versions that
+  require scalar conversion of the output pixel count.
+
 Changes (2026-11-12)
 -----------------------
 * Prefer the fixed PHANGS-native cube in the v3tk cube directory. If it is
@@ -509,9 +516,8 @@ def parse_args() -> argparse.Namespace:
         "--phangs-cube-root",
         default=None,
         help=(
-            "Optional directory containing PHANGS-native datacubes for "
-            "NGC4254/NGC4321/NGC4535. Used as a fallback when the fixed cube "
-            "is missing from --cube-root."
+            "Optional directory for fixed or original PHANGS-native datacubes "
+            "for NGC4254/NGC4321/NGC4535. A fixed cube in --cube-root takes precedence."
         ),
     )
     p.add_argument(
@@ -600,16 +606,21 @@ if ncpus > 0:
 # 1.  File paths derived from CLI args
 # ------------------------------------------------------------------
 cube_names = datacube_filenames_for_galaxy(galaxy)
-preferred_phangs_cube = (
-    cube_rootdir / f"{galaxy}_PHANGS_DATACUBE_native_fixed.fits.gz"
-    if galaxy in PHANGS_NATIVE_GALAXIES
-    else None
-)
-cube_roots = (
-    _unique_paths(phangs_cube_rootdir, cube_rootdir)
-    if galaxy in PHANGS_NATIVE_GALAXIES
-    else [cube_rootdir]
-)
+if galaxy in PHANGS_NATIVE_GALAXIES:
+    fixed_name = f"{galaxy}_PHANGS_DATACUBE_native_fixed.fits.gz"
+    fixed_candidates = _candidate_paths(
+        cube_rootdir / fixed_name,
+        phangs_cube_rootdir / fixed_name if phangs_cube_rootdir is not None else None,
+    )
+    preferred_phangs_cube = next(
+        (path for path in fixed_candidates if path.is_file() and path.stat().st_size > 0),
+        None,
+    )
+    cube_roots = _unique_paths(phangs_cube_rootdir, cube_rootdir)
+else:
+    preferred_phangs_cube = None
+    cube_roots = [cube_rootdir]
+
 bin_suffixes = [
     "SPATIAL_BINNING_maps.fits",
     "spatial_binning_maps.fits",
@@ -719,7 +730,7 @@ from astropy.wcs.utils import proj_plane_pixel_scales
 
 from ppxf.ppxf import ppxf, rebin
 import ppxf.ppxf_util as util
-from ppxf.ppxf_util import gaussian_filter1d, log_rebin
+from ppxf.ppxf_util import gaussian_filter1d
 from ppxf import sps_util as lib
 
 # ------------------------------------------------------------------
@@ -1039,6 +1050,22 @@ def build_template_norm_flux_lookup(template_dir, lmin, lmax, *, lsf_data,
     complete unique identities, finite spectra, and positive means. No cache is
     shared across runs or galaxies; redshift and LSF inputs can change n_j.
     """
+    def log_rebin_template(wavelength_bounds, spectrum, velscale):
+        """Mirror pPXF's flux-density rebinning for a linear grid and fixed velocity."""
+        wavelength_bounds = np.asarray(wavelength_bounds, dtype=float)
+        pixel_width = (wavelength_bounds[1] - wavelength_bounds[0]) / (spectrum.size - 1)
+        limits = wavelength_bounds + np.array([-0.5, 0.5]) * pixel_width
+        edges = np.linspace(*limits, spectrum.size + 1)
+        log_limits = np.log(limits)
+        log_step = float(velscale) / 299792.458
+        output_count = int((log_limits[1] - log_limits[0]) / log_step)
+        output_edges = np.exp(log_limits[0] + log_step * np.arange(output_count + 1))
+        source_index = ((output_edges - limits[0]) / pixel_width).clip(0, spectrum.size - 1).astype(int)
+        rebinned = np.add.reduceat(spectrum * pixel_width, source_index)[:-1]
+        rebinned *= np.diff(source_index) > 0
+        rebinned += np.diff((output_edges - edges[source_index]) * spectrum[source_index])
+        return rebinned / np.diff(output_edges)
+
     paths = sorted(Path(template_dir).glob("*.fits"))
     if not paths:
         raise FileNotFoundError(f"No SSP FITS templates in {template_dir}")
@@ -1084,7 +1111,7 @@ def build_template_norm_flux_lookup(template_dir, lmin, lmax, *, lsf_data,
             cropped = flux[indices]
             if not np.isfinite(cropped).all():
                 raise ValueError(f"Non-finite SSP samples: {path}")
-            prepared, _, _ = log_rebin(bounds, gaussian_filter1d(cropped, sigma), velscale=template_velscale)
+            prepared = log_rebin_template(bounds, gaussian_filter1d(cropped, sigma), template_velscale)
         # The old nanmean(raw[LMIN:LMAX]) was NOT this normalization factor.
         # This scalar is exactly at the reference LIGHT division site.
         mean = float(np.mean(prepared))
