@@ -1,0 +1,11 @@
+method,scope,model,n,below_both,fraction_below_both
+galaxy,other_galaxies,unchanged,20507,0,0.0
+galaxy,other_galaxies,mean_offset,20507,17783,0.8671673087238504
+galaxy,other_galaxies,mean_partner,20507,20507,1.0
+galaxy,other_galaxies,linear,20507,19933,0.9720095577120008
+galaxy,other_galaxies,quadratic,20507,20411,0.9953186716730872
+spatial,pooled,unchanged,20507,0,0.0
+spatial,pooled,mean_offset,20507,17853,0.8705807772955576
+spatial,pooled,mean_partner,20507,20507,1.0
+spatial,pooled,linear,20507,20001,0.9753254986102307
+spatial,pooled,quadratic,20507,20507,1.0
