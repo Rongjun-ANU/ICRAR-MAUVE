@@ -1,0 +1,30 @@
+# Source and packaging
+!pyproject.toml
+!*.toml
+!LICENSE
+!CITATION.cff
+
+# Local environments and build output
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.DS_Store
+.env
+.env.*
+
+# Keep observations, products and private comparisons outside source control.
+*.fits
+*.fits.gz
+*.fits.fz
+*.log
+/data/
+/products/
+/outputs/
+/runs/
+/logs/
+/qc/
+/private/
