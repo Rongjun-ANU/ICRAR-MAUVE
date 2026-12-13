@@ -7,6 +7,8 @@
 #   ./Mass.sh NGC4254         # one PHANGS-native MAUVE galaxy
 #   ./Mass.sh normal NGC4321  # one galaxy from the normal run
 #   ./Mass.sh 7000 NGC4321    # one galaxy from the 7000 run
+#   ./Mass.sh 7000_SFH16 NGC4321  # use the SFH16 fit and original 7000 binning
+#   ./Mass.sh 7000_SFH16 --dry-run   # preview a full SFH16 rerun
 # --------------------------------------------------------------
 # Changes (2026-06-13):
 #   - PHANGS_CUBE_ROOT can point NGC4254/NGC4321/NGC4535 at a separate
@@ -44,25 +46,32 @@
 # Changes (2026-11-12):
 #   - Use the fixed PHANGS cube in the v3tk cube directory first. Keep
 #     the original local lookup and PHANGS VOS-to-scratch staging as fallbacks.
+# Changes (2026-12-12):
+#   - Add an explicit 7000_SFH16 mass-only run. Logs go alongside the ordinary
+#     7000 logs as mass_logs/GALID_SFH16.log. No selector still runs normal and 7000.
 
 set -euo pipefail
+
+DRY_RUN=0
+if [[ "${1:-}" == --dry-run ]]; then DRY_RUN=1; shift; fi
+if [[ "${2:-}" == --dry-run ]]; then DRY_RUN=1; set -- "$1" "${@:3}"; fi
 
 # ──────────────────────────────────────────────────────────────
 # 1.  User-configurable variables
 # ──────────────────────────────────────────────────────────────
 ROOT_LOCAL="$PWD"                        # Local fallback root
-CUBE_ROOT="/arc/projects/mauve/cubes/v3tk"
+CUBE_ROOT="${CUBE_ROOT:-/arc/projects/mauve/cubes/v3tk}"
 PHANGS_CUBE_ROOT="${PHANGS_CUBE_ROOT:-}"
 PHANGS_NATIVE_VOS_DIR="vos:phangs/RELEASES/PHANGS-MUSE/DR1.0/DATACUBES"
 PHANGS_STAGING_ROOT="${PHANGS_STAGING_ROOT:-/scratch}"
-SCRIPT="Mass.py"                # Python script to call
+SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/Mass.py"
 LOG_PREFIX="mass"               # Per-run logs live under ${PRODUCT_SUBDIR}/${LOG_PREFIX}_logs
 
 EXTRA_ARGS=()
 if [[ -n "${MASS_TEMPLATE_LIBRARY_DIR:-}" ]]; then
   EXTRA_ARGS+=(--template-library-dir "$MASS_TEMPLATE_LIBRARY_DIR")
 fi
-if [[ -n "${MASS_NGIST_CONFIG:-}" ]]; then
+if [[ -n "${MASS_NGIST_CONFIG:-}" && "${1:-}" != 7000_SFH16 ]]; then
   EXTRA_ARGS+=(--ngist-config "$MASS_NGIST_CONFIG")
 fi
 if [[ -n "${MASS_LSF_DIR:-}" ]]; then
@@ -105,7 +114,7 @@ else
   exit 1
 fi
 
-if ! "$PYTHON_BIN" -c 'import numpy, astropy, scipy, matplotlib, speclite, ppxf, yaml' >/dev/null 2>&1; then
+if (( ! DRY_RUN )) && ! "$PYTHON_BIN" -c 'import numpy, astropy, scipy, matplotlib, speclite, ppxf, yaml' >/dev/null 2>&1; then
   echo "ERROR: $PYTHON_BIN is missing one or more required Python packages for Mass.py." >&2
   echo "       Activate the science environment or set PYTHON_BIN to the correct interpreter." >&2
   exit 1
@@ -128,13 +137,13 @@ discover_product_parent() {
 run_subdir() {
   case "$1" in
     normal) printf '%s\n' "v3tk_v7.6.8" ;;
-    7000) printf '%s\n' "v3tk_v7.6.8_7000" ;;
+    7000|7000_SFH16) printf '%s\n' "v3tk_v7.6.8_7000" ;;
   esac
 }
 
 is_run_selector() {
   case "$1" in
-    normal|7000) return 0 ;;
+    normal|7000|7000_SFH16) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -170,17 +179,24 @@ run_root_for_subdir() {
 discover_galaxies_for_run() {
   local run_root="$1"
   local subdir="$2"
+  local label="$3"
   local run_dir="$run_root/$subdir"
   local dir gal
   [[ -d "$run_dir" ]] || return 0
   for dir in "$run_dir"/*; do
     [[ -d "$dir" ]] || continue
     gal="$(basename "$dir")"
+    if [[ "$label" == 7000_SFH16 ]]; then
+      [[ "$gal" == *_SFH16 ]] || continue
+      gal="${gal%_SFH16}"
+      is_galaxy_dir_name "$gal" && printf '%s\n' "$gal"
+      continue
+    fi
     is_galaxy_dir_name "$gal" && has_mass_inputs "$dir" "$gal" && printf '%s\n' "$gal"
   done | sort
 }
 
-PRODUCT_PARENT="$(discover_product_parent)"
+PRODUCT_PARENT="$(cd "$(discover_product_parent)" && pwd -P)"
 # Invocation forms: no args = both runs/all discovered galaxies; RUN = one
 # run/all discovered galaxies; GALAXY = both runs/that galaxy; RUN GALAXY = one
 # run/that galaxy. Multiple galaxy arguments are also accepted.
@@ -203,16 +219,91 @@ for RUN_LABEL in "${RUN_LABELS[@]}"; do
   if [[ ${#GALAXY_ARGS[@]} -gt 0 ]]; then
     GALAXIES=("${GALAXY_ARGS[@]}")
   else
-    mapfile -t GALAXIES < <(discover_galaxies_for_run "$RUN_ROOT" "$PRODUCT_SUBDIR")
+    GALAXIES=()
+    while IFS= read -r GAL; do GALAXIES+=("$GAL"); done < <(
+      discover_galaxies_for_run "$RUN_ROOT" "$PRODUCT_SUBDIR" "$RUN_LABEL"
+    )
   fi
-  for GAL in "${GALAXIES[@]}"; do
+  for GAL in ${GALAXIES[@]+"${GALAXIES[@]}"}; do
+    if [[ "$RUN_LABEL" == 7000_SFH16 ]]; then GAL="${GAL%_SFH16}"; fi
     if ! is_galaxy_dir_name "$GAL"; then
       printf 'ERROR: invalid galaxy ID %q; expected IC<digits>, NGC<digits>, or NGC<digits>_<digits>.\n' "$GAL" >&2
       exit 2
     fi
-    TASKS+=("${RUN_LABEL}|${RUN_ROOT}|${PRODUCT_SUBDIR}|${GAL}")
+    task="${RUN_LABEL}|${RUN_ROOT}|${PRODUCT_SUBDIR}|${GAL}"
+    for queued in ${TASKS[@]+"${TASKS[@]}"}; do
+      [[ "$task" != "$queued" ]] || continue 2
+    done
+    TASKS+=("$task")
   done
 done
+
+if [[ "${RUN_LABELS[0]}" == 7000_SFH16 && ${#TASKS[@]} -eq 0 ]]; then
+  echo "ERROR: no SFH16 folders in $RUN_ROOT/$PRODUCT_SUBDIR" >&2
+  exit 1
+fi
+
+# Mass.py matches a shared filename keyword across all three inputs. Only the
+# binning map is inherited. Keep the temporary SFH16 name after path resolution.
+find_sfh16_input() {
+  local dir="$1" prefix="$2" suffix ext path
+  shift 2
+  for suffix in "$@"; do
+    for ext in fits fits.gz; do
+      path="$dir/${prefix}_${suffix}.$ext"
+      if [[ -s "$path" ]]; then printf '%s\n' "$path"; return 0; fi
+    done
+  done
+  echo "ERROR: missing $prefix $* under $dir" >&2
+  return 1
+}
+
+SFH_VIEW=""
+cleanup_sfh16() {
+  if [[ -n "$SFH_VIEW" ]]; then
+    rm -rf -- "$SFH_VIEW"
+    SFH_VIEW=""
+  fi
+}
+trap cleanup_sfh16 EXIT
+trap 'exit 130' INT TERM HUP
+
+prepare_sfh16() {
+  local products="$RUN_ROOT/$PRODUCT_SUBDIR" bin maps weights alias_path
+  local dir="$products/$RUN_ID"
+  if [[ ! -s "$dir/CONFIG" || ! -s "$dir/LOGFILE" ]]; then
+    echo "ERROR: missing CONFIG or LOGFILE in $dir" >&2
+    return 1
+  fi
+  if [[ -n "${MASS_NGIST_CONFIG:-}" && ! "$MASS_NGIST_CONFIG" -ef "$dir/CONFIG" ]]; then
+    echo "ERROR: use this SFH16 run's CONFIG: $dir/CONFIG" >&2
+    return 1
+  fi
+  bin=$(find_sfh16_input "$products/$GAL" "$GAL" spatial_binning_maps SPATIAL_BINNING_maps) || return 1
+  maps=$(find_sfh16_input "$dir" "$RUN_ID" sfh_maps SFH_maps) || return 1
+  weights=$(find_sfh16_input "$dir" "$RUN_ID" sfh_weights sfh-weights) || return 1
+  printf 'SFH16 source: %s\nOriginal 7000 binning: %s\nSFH maps: %s\nSFH weights: %s\n' "$dir" "$bin" "$maps" "$weights"
+  SFH_VIEW=$(mktemp -d "${TMPDIR:-/tmp}/mass_SFH16.XXXXXXXX") || return 1
+  mkdir "$SFH_VIEW/$GAL" || return 1
+  alias_path="$SFH_VIEW/$GAL/${RUN_ID}_spatial_binning_maps.fits"
+  [[ "$bin" != *.gz ]] || alias_path+=.gz
+  ln -L "$bin" "$alias_path" 2>/dev/null || cp "$bin" "$alias_path" || return 1
+  ln -s "$maps" "$SFH_VIEW/$GAL/${RUN_ID}_sfh_maps.fits" || return 1
+  ln -s "$weights" "$SFH_VIEW/$GAL/${RUN_ID}_sfh_weights.fits" || return 1
+  INPUT_ARGS=(--root "$SFH_VIEW" --product-subdir . --fallback-root "$SFH_VIEW" --ngist-config "$dir/CONFIG")
+}
+
+publish_sfh16() {
+  local name="${RUN_ID}_spatial_binning_maps_further.fits"
+  local result="$SFH_VIEW/$GAL/$name" dir="$RUN_ROOT/$PRODUCT_SUBDIR/$RUN_ID" staged
+  [[ -s "$result" ]] || { echo "ERROR: Mass.py did not produce $result" >&2; return 1; }
+  staged=$(mktemp "$dir/.mass_output.XXXXXXXX") || return 1
+  if ! cp -p "$result" "$staged" || ! mv -f "$staged" "$dir/$name"; then
+    rm -f -- "$staged"
+    return 1
+  fi
+  echo "Installed SFH16 mass map: $dir/$name"
+}
 
 is_phangs_native_galid() {
   case "$1" in
@@ -232,12 +323,23 @@ all_start=$(date +%s)
 run_status=0
 FAILED_TASKS=()
 
-for TASK in "${TASKS[@]}"; do
+for TASK in ${TASKS[@]+"${TASKS[@]}"}; do
   IFS='|' read -r RUN_LABEL RUN_ROOT PRODUCT_SUBDIR GAL <<<"$TASK"
+  RUN_ID="$GAL"
+  if [[ "$RUN_LABEL" == 7000_SFH16 ]]; then RUN_ID="${GAL}_SFH16"; fi
   LOGDIR="$RUN_ROOT/$PRODUCT_SUBDIR/${LOG_PREFIX}_logs"
+  LOGFILE="$LOGDIR/${RUN_ID}.log"
+  if (( DRY_RUN )); then
+    echo "PLAN $RUN_LABEL / $GAL -> $RUN_ROOT/$PRODUCT_SUBDIR/$RUN_ID/${RUN_ID}_spatial_binning_maps_further.fits | $LOGFILE"
+    continue
+  fi
   mkdir -p "$LOGDIR"
+  if [[ "$RUN_LABEL" == 7000_SFH16 ]]; then
+    # A failed or running fit must not look like a completed backup input.
+    LOGFILE="$LOGDIR/${RUN_ID}.running.log"
+  fi
   printf "\n====================  %s / %s  ====================\n" "$RUN_LABEL" "$GAL"
-  LOGFILE="$LOGDIR/${GAL}.log"
+  INPUT_ARGS=(--root "$RUN_ROOT" --product-subdir "$PRODUCT_SUBDIR" --fallback-root "$ROOT_LOCAL")
   PHANGS_ARGS=()
   STAGED_PHANGS_CUBE=""
   status=0
@@ -265,7 +367,11 @@ for TASK in "${TASKS[@]}"; do
     echo
   } >"$LOGFILE" 2>&1
 
-  if is_phangs_native_galid "$GAL"; then
+  if [[ "$RUN_LABEL" == 7000_SFH16 ]]; then
+    prepare_sfh16 >>"$LOGFILE" 2>&1
+    status=$?
+  fi
+  if [[ $status -eq 0 ]] && is_phangs_native_galid "$GAL"; then
     PHANGS_FILE="$(phangs_native_filename "$GAL")"
     FIXED_PHANGS_CUBE="$CUBE_ROOT/${PHANGS_FILE%.fits}_fixed.fits"
     if [[ -f "$FIXED_PHANGS_CUBE.gz" || -f "$FIXED_PHANGS_CUBE" ]]; then
@@ -297,15 +403,18 @@ for TASK in "${TASKS[@]}"; do
   if [[ $status -eq 0 ]]; then
     PYTHONUNBUFFERED=1 "$PYTHON_BIN" -u "$SCRIPT" \
       -g "$GAL" \
-      --root "$RUN_ROOT" \
-      --product-subdir "$PRODUCT_SUBDIR" \
-      --fallback-root "$ROOT_LOCAL" \
+      "${INPUT_ARGS[@]}" \
       --cube-root "$CUBE_ROOT" \
       ${PHANGS_ARGS[@]+"${PHANGS_ARGS[@]}"} \
       ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} \
       2>&1 | tee -a "$LOGFILE"
-    status=${PIPESTATUS[0]}               # exit code of python, not tee
+    status=$?  # pipefail includes a failed log write
   fi
+  if [[ "$RUN_LABEL" == 7000_SFH16 && $status -eq 0 ]]; then
+    publish_sfh16 >>"$LOGFILE" 2>&1
+    status=$?
+  fi
+  cleanup_sfh16
 
   if [[ -n "$STAGED_PHANGS_CUBE" ]]; then
     rm -f "$STAGED_PHANGS_CUBE"
@@ -315,6 +424,10 @@ for TASK in "${TASKS[@]}"; do
   dur=$((end - start))
   mins=$((dur / 60)); secs=$((dur % 60))
 
+  if [[ "$RUN_LABEL" == 7000_SFH16 && $status -ne 0 ]]; then
+    mv -f "$LOGFILE" "$LOGDIR/${RUN_ID}.failed.log"
+    LOGFILE="$LOGDIR/${RUN_ID}.failed.log"
+  fi
   if [[ $status -eq 0 ]]; then
     msg="✅  $RUN_LABEL / $GAL finished in ${mins}m${secs}s"
   else
@@ -323,6 +436,9 @@ for TASK in "${TASKS[@]}"; do
     msg="🛑  $RUN_LABEL / $GAL failed (exit $status) after ${mins}m${secs}s – see $LOGFILE"
   fi
   echo "$msg" | tee -a "$LOGFILE"      # append to log + echo to screen
+  if [[ "$RUN_LABEL" == 7000_SFH16 && $status -eq 0 ]]; then
+    mv -f "$LOGFILE" "$LOGDIR/${RUN_ID}.log"
+  fi
 done
 
 all_end=$(date +%s)

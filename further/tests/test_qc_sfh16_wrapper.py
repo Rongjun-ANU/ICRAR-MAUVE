@@ -160,6 +160,72 @@ class SFH16WrapperTest(unittest.TestCase):
         self.assertFalse((self.root/'QC').exists())
         self.assert_scratch_clean()
 
+    def run_mass_sh(self, *args):
+        script = self.bin/'Mass.sh'
+        shutil.copy2(SOURCE/'Mass.sh', script)
+        self.script.unlink(missing_ok=True)
+        return subprocess.run(['bash', str(script), *args], cwd=self.root, text=True,
+                              env=dict(self.env, PRODUCT_PARENT=str(self.products.parent)), capture_output=True)
+
+    def test_mass_sh_reruns_sfh16_only_and_writes_both_log_names(self):
+        self.products = self.root/'v3tk_v7.6.8_7000'
+        self.products.mkdir()
+        self.env['PRODUCTS'] = str(self.products)
+        g = 'NGC4567_8'
+        self.seed(g, variants=True)
+        run = g+'_SFH16'
+        output = self.products/run/(run+'_spatial_binning_maps_further.fits')
+        output.write_bytes(b'old SFH16 mass')
+        logs = self.products/'mass_logs'
+        logs.mkdir()
+        (logs/(g+'.log')).write_text('original log')
+        preview = self.run_mass_sh('7000_SFH16', '--dry-run')
+        self.assertEqual(preview.returncode, 0, preview.stdout+preview.stderr)
+        self.assertIn(str(logs/(run+'.log')), preview.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse((logs/(run+'.log')).exists())
+        r = self.run_mass_sh('7000_SFH16', g, run)
+        self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
+        self.assertEqual([c[0] for c in self.calls()], ['mass'])
+        self.assertEqual(output.read_bytes(), b'new:mass')
+        self.assertEqual((self.products/g/(g+'_spatial_binning_maps_further.fits')).read_bytes(), b'original:mass')
+        self.assertEqual((logs/(g+'.log')).read_text(), 'original log')
+        log = (logs/(run+'.log')).read_text()
+        self.assertIn('Installed SFH16 mass map: '+str(output.resolve()), log)
+        self.assertIn('7000_SFH16 / '+g+' finished', log)
+        self.assertFalse((self.root/'QC').exists())
+        self.assert_scratch_clean()
+
+    def test_mass_sh_auto_discovery_and_failed_run_preserve_maps(self):
+        self.products = self.root/'v3tk_v7.6.8_7000'
+        self.products.mkdir()
+        self.env['PRODUCTS'] = str(self.products)
+        g = 'IC3392'
+        self.seed(g)
+        self.seed('NGC4064')
+        self.env['FAIL_MASS'] = g
+        run = g+'_SFH16'
+        output = self.products/run/(run+'_spatial_binning_maps_further.fits')
+        output.write_bytes(b'old SFH16 mass')
+        r = self.run_mass_sh('7000_SFH16')
+        self.assertEqual(r.returncode, 1, r.stdout+r.stderr)
+        self.assertIn('Failed tasks (1)', r.stderr)
+        self.assertEqual(output.read_bytes(), b'old SFH16 mass')
+        self.assertFalse((self.products/'mass_logs/IC3392_SFH16.log').exists())
+        self.assertTrue((self.products/'mass_logs/IC3392_SFH16.failed.log').exists())
+        self.assertEqual(len(self.calls()), 2)
+        self.assertTrue((self.products/'mass_logs/NGC4064_SFH16.log').exists())
+        self.assert_scratch_clean()
+
+    def test_mass_sh_default_runs_still_use_original_logs(self):
+        (self.bin/'Mass.py').write_text('import sys\nprint("mass args", sys.argv[1:])\n')
+        r = self.run_mass_sh('IC3392')
+        self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
+        for folder in ['v3tk_v7.6.8', 'v3tk_v7.6.8_7000']:
+            logs = self.root/folder/'mass_logs'
+            self.assertEqual([p.name for p in logs.iterdir()], ['IC3392.log'])
+            self.assertIn("'--product-subdir', '"+folder+"'", (logs/'IC3392.log').read_text())
+
     def test_mass_only_reuses_existing_product_without_qc_inputs(self):
         g = 'NGC4189'
         run = self.products/(g+'_SFH16')

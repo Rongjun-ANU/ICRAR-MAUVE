@@ -41,6 +41,42 @@ run only the requested subset:
 ./proxy_EWHa.sh NGC4254 NGC4321 NGC4535
 ```
 
+### 7000 SFH16 mass maps and project logs
+
+From the CANFAR directory containing `Mass.py` and its resources, preview the
+SFH16 selection and run the refits with the updated `Mass.sh`.
+
+```bash
+./Mass.sh 7000_SFH16 --dry-run
+./Mass.sh 7000_SFH16
+```
+
+Append a cube ID such as `NGC4567_8` to run a subset. The explicit selector
+regenerates existing SFH16 mass maps. Without a selector, `Mass.sh` keeps the
+ordinary normal and 7000 runs. No QC launcher is required for this command.
+
+Under `v3tk_v7.6.8_7000`, the SFH16 run uses the original `G/` binning with
+the `G_SFH16/` configuration, SFH maps and weights. The output is
+`G_SFH16/G_SFH16_spatial_binning_maps_further.fits`. A successful run writes
+`mass_logs/G_SFH16.log` alongside the ordinary `mass_logs/G.log`.
+Failed attempts write `G_SFH16.failed.log`. Check the final run status before
+starting a backup.
+
+The Setonix script and Mac downloaders both require the two project mass logs.
+They ignore the separate `QC/logs_SFH16` logs. Setonix retains both mass maps.
+The Mac uses only the SFH16 mass map for 7000. The local shell launchers use
+`../canfar_further_to_setonix.py` for the shared HTTPS and SHA-256 checks.
+
+```bash
+# Setonix, after the CANFAR run finishes
+~/canfar_further_to_setonix.py --dry-run
+~/canfar_further_to_setonix.py --download
+
+# Mac, from ICRAR/further
+../vcp_v3tk_v768_7000_from_canfar.sh --dry-run
+../vcp_v3tk_v768_7000_from_canfar.sh
+```
+
 The Python scripts can also be run directly with explicit roots:
 
 ```bash
