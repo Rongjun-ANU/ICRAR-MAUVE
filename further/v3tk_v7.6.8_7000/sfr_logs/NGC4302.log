@@ -198,20 +198,20 @@ JY22 six-line raw-input aperture: 46348 pixels in 1961 unique spatial bins; no e
 Python interpreter: /arc/home/RongjunHuang/.conda/envs/ICRAR/bin/python
 pyqz/NebulaBayes compatibility layer: model_grid_compat.py
 pyqz 0.8.4.0: diagnostic=[NII]/[SII]+;[OIII]/[SII]+; Pk=5.0; struct=pp; kappa=inf; sampling=2; srs=800; KDE=multiv; seed=20260823; nproc=1
-pyqz runtime overlay: /tmp/pyqz084-runtime-yz4avgey/pyqz/__init__.py
+pyqz runtime overlay: /tmp/pyqz084-runtime-a6h4e7kj/pyqz/__init__.py
 pyqz grid identity: MAPPINGS V HII Region Grid: QZ pp_GCZO_Pk50_kinf
-pyqz bins: 1/1961 spectra complete (BINID 16, 1.9 s)
-pyqz bins: 196/1961 spectra complete (BINID 1519, 323.9 s)
-pyqz bins: 392/1961 spectra complete (BINID 2215, 647.2 s)
-pyqz bins: 588/1961 spectra complete (BINID 3569, 1027.4 s)
-pyqz bins: 784/1961 spectra complete (BINID 4570, 1436.2 s)
-pyqz bins: 980/1961 spectra complete (BINID 5356, 1809.8 s)
-pyqz bins: 1176/1961 spectra complete (BINID 6250, 2153.3 s)
-pyqz bins: 1372/1961 spectra complete (BINID 7306, 2447.5 s)
-pyqz bins: 1568/1961 spectra complete (BINID 7875, 2782.7 s)
-pyqz bins: 1764/1961 spectra complete (BINID 8441, 3044.1 s)
-pyqz bins: 1960/1961 spectra complete (BINID 8994, 3265.8 s)
-pyqz bins: 1961/1961 spectra complete (BINID 8996, 3266.7 s)
+pyqz bins: 1/1961 spectra complete (BINID 16, 1.3 s)
+pyqz bins: 196/1961 spectra complete (BINID 1519, 247.8 s)
+pyqz bins: 392/1961 spectra complete (BINID 2215, 480.3 s)
+pyqz bins: 588/1961 spectra complete (BINID 3569, 742.3 s)
+pyqz bins: 784/1961 spectra complete (BINID 4570, 1001.8 s)
+pyqz bins: 980/1961 spectra complete (BINID 5356, 1239.4 s)
+pyqz bins: 1176/1961 spectra complete (BINID 6250, 1470.8 s)
+pyqz bins: 1372/1961 spectra complete (BINID 7306, 1700.8 s)
+pyqz bins: 1568/1961 spectra complete (BINID 7875, 1949.7 s)
+pyqz bins: 1764/1961 spectra complete (BINID 8441, 2144.8 s)
+pyqz bins: 1960/1961 spectra complete (BINID 8994, 2321.2 s)
+pyqz bins: 1961/1961 spectra complete (BINID 8996, 2321.8 s)
 pyqz bins: no per-spectrum exceptions
 Initialising NebulaBayes (v0.9.9) model...
 INFO Initialising NebulaBayes (v0.9.9) model...
@@ -236,39 +236,39 @@ INFO     Interpolating for SII6731...
 Interpolated flux grid size is 1.02MB for 1 line and 6.14MB total for all 6 lines
 DEBUG Interpolated flux grid size is 1.02MB for 1 line and 6.14MB total for all 6 lines
 NebulaBayes 0.9.9: grid=/arc/home/RongjunHuang/.conda/envs/ICRAR/lib/python3.13/site-packages/NebulaBayes/grids/NB_HII_grid.fits.gz; parameters=['log U', 'log P/k', '12 + log O/H']; shape=(40, 20, 160); order=1; grid_error=0.1; norm=Hbeta; deredden=False; prior=Uniform
-NebulaBayes bins: 1/1961 spectra complete (BINID 16, 0.1 s)
-NebulaBayes bins: 196/1961 spectra complete (BINID 1519, 14.1 s)
-NebulaBayes bins: 392/1961 spectra complete (BINID 2215, 28.0 s)
-NebulaBayes bins: 588/1961 spectra complete (BINID 3569, 41.9 s)
-NebulaBayes bins: 784/1961 spectra complete (BINID 4570, 56.0 s)
-NebulaBayes bins: 980/1961 spectra complete (BINID 5356, 70.0 s)
-NebulaBayes bins: 1176/1961 spectra complete (BINID 6250, 84.2 s)
-NebulaBayes bins: 1372/1961 spectra complete (BINID 7306, 98.3 s)
-NebulaBayes bins: 1568/1961 spectra complete (BINID 7875, 120.8 s)
-NebulaBayes bins: 1764/1961 spectra complete (BINID 8441, 134.7 s)
-NebulaBayes bins: 1960/1961 spectra complete (BINID 8994, 148.3 s)
-NebulaBayes bins: 1961/1961 spectra complete (BINID 8996, 148.4 s)
+NebulaBayes bins: 1/1961 spectra complete (BINID 16, 0.0 s)
+NebulaBayes bins: 196/1961 spectra complete (BINID 1519, 8.6 s)
+NebulaBayes bins: 392/1961 spectra complete (BINID 2215, 17.6 s)
+NebulaBayes bins: 588/1961 spectra complete (BINID 3569, 28.0 s)
+NebulaBayes bins: 784/1961 spectra complete (BINID 4570, 37.3 s)
+NebulaBayes bins: 980/1961 spectra complete (BINID 5356, 45.9 s)
+NebulaBayes bins: 1176/1961 spectra complete (BINID 6250, 54.3 s)
+NebulaBayes bins: 1372/1961 spectra complete (BINID 7306, 63.8 s)
+NebulaBayes bins: 1568/1961 spectra complete (BINID 7875, 73.1 s)
+NebulaBayes bins: 1764/1961 spectra complete (BINID 8441, 84.9 s)
+NebulaBayes bins: 1960/1961 spectra complete (BINID 8994, 93.6 s)
+NebulaBayes bins: 1961/1961 spectra complete (BINID 8996, 93.6 s)
 NebulaBayes bins: no per-spectrum exceptions
 JY22/Peng2026: raw close-pair ratios=N2,S2,R3; posterior means with marginal equal-tailed p16/p84; full raw-ratio covariance; post-depletion O/H=pre-depletion-0.22; empirical chi2<=25 gross-mismatch cut; not a physical boundary; error inflation=1.0
 JY22 grid: /arc/home/RongjunHuang/ICRAR/further/Peng2026/photoionization_models/photoionization_grid_interpolated.fits; sha256=d7a219b60c9a1ea8b29339988c84b1832028b28b3c417d1c3c58b420831eb38a; inference_shape=(200, 200); requested logU=(-4.0, -0.5); retained logU=(-4.0, -0.5); solar O/H=8.69
 JY22 bins: 1/1961 spectra complete (BINID 16, 0.0 s)
-JY22 bins: 196/1961 spectra complete (BINID 1519, 2.3 s)
-JY22 bins: 392/1961 spectra complete (BINID 2215, 4.6 s)
-JY22 bins: 588/1961 spectra complete (BINID 3569, 6.9 s)
-JY22 bins: 784/1961 spectra complete (BINID 4570, 9.1 s)
-JY22 bins: 980/1961 spectra complete (BINID 5356, 11.4 s)
-JY22 bins: 1176/1961 spectra complete (BINID 6250, 13.6 s)
-JY22 bins: 1372/1961 spectra complete (BINID 7306, 15.9 s)
-JY22 bins: 1568/1961 spectra complete (BINID 7875, 18.2 s)
-JY22 bins: 1764/1961 spectra complete (BINID 8441, 20.4 s)
-JY22 bins: 1960/1961 spectra complete (BINID 8994, 22.7 s)
-JY22 bins: 1961/1961 spectra complete (BINID 8996, 22.7 s)
+JY22 bins: 196/1961 spectra complete (BINID 1519, 1.3 s)
+JY22 bins: 392/1961 spectra complete (BINID 2215, 2.8 s)
+JY22 bins: 588/1961 spectra complete (BINID 3569, 4.0 s)
+JY22 bins: 784/1961 spectra complete (BINID 4570, 5.3 s)
+JY22 bins: 980/1961 spectra complete (BINID 5356, 6.6 s)
+JY22 bins: 1176/1961 spectra complete (BINID 6250, 9.0 s)
+JY22 bins: 1372/1961 spectra complete (BINID 7306, 10.2 s)
+JY22 bins: 1568/1961 spectra complete (BINID 7875, 11.3 s)
+JY22 bins: 1764/1961 spectra complete (BINID 8441, 12.6 s)
+JY22 bins: 1960/1961 spectra complete (BINID 8994, 13.9 s)
+JY22 bins: 1961/1961 spectra complete (BINID 8996, 13.9 s)
 JY22 bins: no per-spectrum exceptions
-/tmp/pyqz084-runtime-yz4avgey/pyqz/pyqz.py:849: RuntimeWarning: invalid value encountered in divide
+/tmp/pyqz084-runtime-a6h4e7kj/pyqz/pyqz.py:849: RuntimeWarning: invalid value encountered in divide
   gridZ/= peak_val
 pyqz integrated HII: no per-spectrum exceptions
 pyqz integrated HII: BINID 0 adaptive-local-KDE recovery: non-finite native flag=1234; adaptive local KDE 257x257
-/tmp/pyqz084-runtime-yz4avgey/pyqz/pyqz.py:849: RuntimeWarning: invalid value encountered in divide
+/tmp/pyqz084-runtime-a6h4e7kj/pyqz/pyqz.py:849: RuntimeWarning: invalid value encountered in divide
   gridZ/= peak_val
 pyqz integrated SF: no per-spectrum exceptions
 pyqz integrated SF: BINID 1 adaptive-local-KDE recovery: non-finite native flag=1234; adaptive local KDE 257x257
@@ -379,5 +379,5 @@ Total Halpha SFR from HII region: 0.32 M☉/yr or in log10 scale: -0.50 log(M☉
 [O/H] S2-C20: Total metallicity in total region:  nan
 [O/H] Combined-C20: Total metallicity in total region:  8.667045557277964 (weighted 4 methods; dominant R3)
 --------------------------------------------------------------
-Total runtime: 4539.5 s
-✅  7000 / NGC4302 finished in 76m58s
+Total runtime: 3390.5 s
+✅  7000 / NGC4302 finished in 56m34s

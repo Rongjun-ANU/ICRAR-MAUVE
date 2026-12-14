@@ -11,6 +11,10 @@ Local fallback   : /arc/home/RongjunHuang/ICRAR/further
 MASS_DISABLE_STAT: 0
 MASS_NCPUS       : 16
 MASS_ROW_BLOCK_SIZE: default
+SSP library     : automatic
+nGIST CONFIG    : beside selected weights
+LSF directory   : run resources then script directory
+Weight convention: light_norm_to_r
 
 
 === Using the following files ===
@@ -47,10 +51,36 @@ No.    Name      Ver    Type      Cards   Dimensions   Format
   2  GRID          1 BinTableHDU     35   477R x 3C   [D, D, D]   
 None
 Loaded 636 out of 636 rows of data from BaSTI+Chabrier.dat
+Converted R-light fraction sums [min,max] = 0.9999999999999997 1.0000000000000004
 Raw SFH weight-sum [min, p16, p50, p84, max] = [1.0000e+00, 1.0000e+00, 1.0000e+00, 1.0000e+00, 1.0000e+00]
 Normalized SFH weight-sum check [min, max] = [1.000000, 1.000000]
-Composite ML_R candidates [median] (light_r, light_norm_to_r, light_v_to_r, mass_harmonic) = [1.8547, 1.9309, 1.9729, 0.6270]
-Template-library LIGHT normalization for ML_R: /arc/home/RongjunHuang/ICRAR/further/EMILES_baseFe_safe (LMIN=4800.0, LMAX=7000.0 Angstrom)
+Composite ML_R candidates [median] (light_r, light_norm_to_r, light_v_to_r, mass_harmonic) = [1.8547, 1.9464, 1.9729, 0.6270]
+Wrong light_r assumption: delta = log10(light_r / corrected_light_norm_to_r)
+  delta dex [min,p16,p50,p84,max] = [-0.10974496 -0.03544816 -0.01887818 -0.00828539  0.00036892]
+  M/L error percent [min,p16,p50,p84,max] = [-22.32968987  -7.83801154  -4.25373964  -1.88969952   0.08498232]
+nGIST prepared-template normalization provenance:
+  config_path: /arc/projects/mauve/products/v3tk_v7.6.8_7000/NGC4580/CONFIG
+  config_sha256: 21a7b94cca1f02fed6605d86fd442961b70c80ec9bd92f24ca9971316e2cc3b4
+  lmin: 4800.0
+  lmax: 7000.0
+  redshift: 0.003453
+  galaxy_velscale: 41.0
+  template_velscale: 20.5
+  velscale_source: CONFIG.PREPARE_SPECTRA.VELSCALE
+  data_lsf_path: /arc/home/RongjunHuang/ICRAR/further/lsf_MUSE-WFM-MILES
+  template_lsf_path: /arc/home/RongjunHuang/ICRAR/further/lsf_MILES
+  data_lsf_sha256: 878a2b04299788669a8e97d4912967fbce6966920e533bf2a0ac5b581668e72e
+  template_lsf_sha256: a3719e07017dcacee34a650fb748925d0239b8ed5b7cc9403f342070bdc9003d
+  ngist_revision: 038e9fa4839758e9dae53baeaf93a82bd75d8026
+  ppxf_version: 9.4.2
+  numpy_version: 2.2.6
+  scipy_version: 1.15.2
+  astropy_version: 7.1.0
+  mass_script_sha256: eb8aebb7dc5e4d2d9171c074dcde09d31fbe513afc71dd05a4a2b29827cb42d4
+  prepared_range: [4650.2000000003, 7149.500000000552]
+  template_count: 477
+  template_manifest_sha256: 2c28591c7d7f8436670b6d290212c297cc232808ac48fd5a34ebd2ed3dfec675
+  template_library_dir: /arc/home/RongjunHuang/ICRAR/further/EMILES_baseFe_safe
 Selected SFH-weight interpretation for ML_R: light_norm_to_r
 BINID range check for ML_R mapping: max BINID=7231, n_weight_rows=7232
 Loading: /arc/projects/mauve/cubes/v3tk/NGC4580_DATACUBE_FINAL_WCS_Pall_mad_red_v3tk.fits.gz
@@ -75,46 +105,46 @@ Processed rows 0:16/619 (  2.6%, block 1/39, block 0.41s, elapsed 0.01 min, ETA 
 Processed rows 16:32/619 (  5.2%, block 2/39, block 0.43s, elapsed 0.01 min, ETA 0.26 min)
 Processed rows 32:48/619 (  7.8%, block 3/39, block 0.43s, elapsed 0.02 min, ETA 0.25 min)
 Processed rows 48:64/619 ( 10.3%, block 4/39, block 0.42s, elapsed 0.03 min, ETA 0.25 min)
-Processed rows 64:80/619 ( 12.9%, block 5/39, block 0.42s, elapsed 0.04 min, ETA 0.24 min)
-Processed rows 80:96/619 ( 15.5%, block 6/39, block 0.43s, elapsed 0.04 min, ETA 0.23 min)
-Processed rows 96:112/619 ( 18.1%, block 7/39, block 0.42s, elapsed 0.05 min, ETA 0.23 min)
-Processed rows 112:128/619 ( 20.7%, block 8/39, block 0.42s, elapsed 0.06 min, ETA 0.22 min)
-Processed rows 128:144/619 ( 23.3%, block 9/39, block 0.43s, elapsed 0.06 min, ETA 0.21 min)
+Processed rows 64:80/619 ( 12.9%, block 5/39, block 0.43s, elapsed 0.04 min, ETA 0.24 min)
+Processed rows 80:96/619 ( 15.5%, block 6/39, block 0.42s, elapsed 0.04 min, ETA 0.23 min)
+Processed rows 96:112/619 ( 18.1%, block 7/39, block 0.40s, elapsed 0.05 min, ETA 0.22 min)
+Processed rows 112:128/619 ( 20.7%, block 8/39, block 0.43s, elapsed 0.06 min, ETA 0.22 min)
+Processed rows 128:144/619 ( 23.3%, block 9/39, block 0.41s, elapsed 0.06 min, ETA 0.21 min)
 Processed rows 144:160/619 ( 25.8%, block 10/39, block 0.42s, elapsed 0.07 min, ETA 0.20 min)
 Processed rows 160:176/619 ( 28.4%, block 11/39, block 0.42s, elapsed 0.08 min, ETA 0.20 min)
 Processed rows 176:192/619 ( 31.0%, block 12/39, block 0.42s, elapsed 0.08 min, ETA 0.19 min)
 Processed rows 192:208/619 ( 33.6%, block 13/39, block 0.42s, elapsed 0.09 min, ETA 0.18 min)
-Processed rows 208:224/619 ( 36.2%, block 14/39, block 0.42s, elapsed 0.10 min, ETA 0.18 min)
-Processed rows 224:240/619 ( 38.8%, block 15/39, block 0.42s, elapsed 0.11 min, ETA 0.17 min)
+Processed rows 208:224/619 ( 36.2%, block 14/39, block 0.42s, elapsed 0.10 min, ETA 0.17 min)
+Processed rows 224:240/619 ( 38.8%, block 15/39, block 0.42s, elapsed 0.10 min, ETA 0.17 min)
 Processed rows 240:256/619 ( 41.4%, block 16/39, block 0.42s, elapsed 0.11 min, ETA 0.16 min)
-Processed rows 256:272/619 ( 43.9%, block 17/39, block 0.42s, elapsed 0.12 min, ETA 0.16 min)
-Processed rows 272:288/619 ( 46.5%, block 18/39, block 0.43s, elapsed 0.13 min, ETA 0.15 min)
-Processed rows 288:304/619 ( 49.1%, block 19/39, block 0.42s, elapsed 0.13 min, ETA 0.14 min)
+Processed rows 256:272/619 ( 43.9%, block 17/39, block 0.41s, elapsed 0.12 min, ETA 0.15 min)
+Processed rows 272:288/619 ( 46.5%, block 18/39, block 0.41s, elapsed 0.13 min, ETA 0.15 min)
+Processed rows 288:304/619 ( 49.1%, block 19/39, block 0.41s, elapsed 0.13 min, ETA 0.14 min)
 Processed rows 304:320/619 ( 51.7%, block 20/39, block 0.42s, elapsed 0.14 min, ETA 0.13 min)
-Processed rows 320:336/619 ( 54.3%, block 21/39, block 0.42s, elapsed 0.15 min, ETA 0.13 min)
-Processed rows 336:352/619 ( 56.9%, block 22/39, block 0.43s, elapsed 0.16 min, ETA 0.12 min)
-Processed rows 352:368/619 ( 59.5%, block 23/39, block 0.42s, elapsed 0.16 min, ETA 0.11 min)
-Processed rows 368:384/619 ( 62.0%, block 24/39, block 0.42s, elapsed 0.17 min, ETA 0.11 min)
-Processed rows 384:400/619 ( 64.6%, block 25/39, block 0.42s, elapsed 0.18 min, ETA 0.10 min)
+Processed rows 320:336/619 ( 54.3%, block 21/39, block 0.41s, elapsed 0.15 min, ETA 0.13 min)
+Processed rows 336:352/619 ( 56.9%, block 22/39, block 0.41s, elapsed 0.15 min, ETA 0.12 min)
+Processed rows 352:368/619 ( 59.5%, block 23/39, block 0.41s, elapsed 0.16 min, ETA 0.11 min)
+Processed rows 368:384/619 ( 62.0%, block 24/39, block 0.41s, elapsed 0.17 min, ETA 0.10 min)
+Processed rows 384:400/619 ( 64.6%, block 25/39, block 0.41s, elapsed 0.17 min, ETA 0.10 min)
 Processed rows 400:416/619 ( 67.2%, block 26/39, block 0.42s, elapsed 0.18 min, ETA 0.09 min)
-Processed rows 416:432/619 ( 69.8%, block 27/39, block 0.42s, elapsed 0.19 min, ETA 0.08 min)
-Processed rows 432:448/619 ( 72.4%, block 28/39, block 0.42s, elapsed 0.20 min, ETA 0.08 min)
+Processed rows 416:432/619 ( 69.8%, block 27/39, block 0.40s, elapsed 0.19 min, ETA 0.08 min)
+Processed rows 432:448/619 ( 72.4%, block 28/39, block 0.41s, elapsed 0.19 min, ETA 0.08 min)
 Processed rows 448:464/619 ( 75.0%, block 29/39, block 0.42s, elapsed 0.20 min, ETA 0.07 min)
-Processed rows 464:480/619 ( 77.5%, block 30/39, block 0.43s, elapsed 0.21 min, ETA 0.06 min)
+Processed rows 464:480/619 ( 77.5%, block 30/39, block 0.41s, elapsed 0.21 min, ETA 0.06 min)
 Processed rows 480:496/619 ( 80.1%, block 31/39, block 0.42s, elapsed 0.22 min, ETA 0.06 min)
-Processed rows 496:512/619 ( 82.7%, block 32/39, block 0.42s, elapsed 0.23 min, ETA 0.05 min)
-Processed rows 512:528/619 ( 85.3%, block 33/39, block 0.43s, elapsed 0.23 min, ETA 0.04 min)
-Processed rows 528:544/619 ( 87.9%, block 34/39, block 0.42s, elapsed 0.24 min, ETA 0.04 min)
-Processed rows 544:560/619 ( 90.5%, block 35/39, block 0.42s, elapsed 0.25 min, ETA 0.03 min)
-Processed rows 560:576/619 ( 93.1%, block 36/39, block 0.42s, elapsed 0.25 min, ETA 0.02 min)
+Processed rows 496:512/619 ( 82.7%, block 32/39, block 0.41s, elapsed 0.22 min, ETA 0.05 min)
+Processed rows 512:528/619 ( 85.3%, block 33/39, block 0.41s, elapsed 0.23 min, ETA 0.04 min)
+Processed rows 528:544/619 ( 87.9%, block 34/39, block 0.41s, elapsed 0.24 min, ETA 0.03 min)
+Processed rows 544:560/619 ( 90.5%, block 35/39, block 0.42s, elapsed 0.24 min, ETA 0.03 min)
+Processed rows 560:576/619 ( 93.1%, block 36/39, block 0.41s, elapsed 0.25 min, ETA 0.02 min)
 Processed rows 576:592/619 ( 95.6%, block 37/39, block 0.42s, elapsed 0.26 min, ETA 0.01 min)
-Processed rows 592:608/619 ( 98.2%, block 38/39, block 0.43s, elapsed 0.27 min, ETA 0.01 min)
+Processed rows 592:608/619 ( 98.2%, block 38/39, block 0.41s, elapsed 0.26 min, ETA 0.01 min)
 Processed rows 608:619/619 (100.0%, block 39/39, block 0.29s, elapsed 0.27 min, ETA 0.00 min)
 AB maggies vectorized pass completed in 0.27 min
-Estimated effective streaming throughput: 522.7 MiB/s over support-slice read volume
+Estimated effective streaming throughput: 532.0 MiB/s over support-slice read volume
 Filter-support fraction [p16, p50, p84] = [0.000000, 0.000000, 1.000000]
 Strict all-finite support pixels vs accepted relaxed-support pixels = 181,151 vs 182,032 (threshold=0.9000)
-/arc/home/RongjunHuang/ICRAR/further/Mass.py:1396: RuntimeWarning: invalid value encountered in log10
+/arc/home/RongjunHuang/ICRAR/further/Mass.py:1598: RuntimeWarning: invalid value encountered in log10
   m_r_map = np.where(maggies_map > 0, -2.5 * np.log10(maggies_map), np.nan).astype(np.float32)
 Finite binned flux-error bins: 7232/7232 (STAT=7232, sample=7232)
 Finite binned magnitude-error bins: 7232/7232
@@ -129,8 +159,8 @@ Distance modulus: 31.09 mag
 Total R-band magnitude (uncorrected) : 11.671 mag (AB)
 Total R-band magnitude (corrected)   : 11.410 mag (AB)
 Total R-band luminosity              : 9.715 log10(L☉)
-Total stellar mass (R)               : 10.004 log10(M☉)
-Integrated stellar M/L_R             : 1.9438 M☉/L☉
+Total stellar mass (R)               : 10.007 log10(M☉)
+Integrated stellar M/L_R             : 1.9590 M☉/L☉
 Median LOGMSTAR_ERR      : 2.5228e-04 dex
 LOGMSTAR_ERR [p16, p50, p84] = [2.3647e-04, 2.5228e-04, 2.7315e-04] dex
 LOGMSTAR_ERR min/max     : 1.6828e-04 .. 3.1327e-04 dex
@@ -147,4 +177,4 @@ Consistency check |LOGMSTAR_ERR - LOGMASS_SURFACE_DENSITY_ERR| median=0.0000e+00
 Stellar mass surface density layer saved ➜ /arc/projects/mauve/products/v3tk_v7.6.8_7000/NGC4580/NGC4580_spatial_binning_maps_further.fits
 r-band magnitude layer saved ➜ /arc/projects/mauve/products/v3tk_v7.6.8_7000/NGC4580/NGC4580_spatial_binning_maps_further.fits
 r-band uncorrected magnitude layer saved ➜ /arc/projects/mauve/products/v3tk_v7.6.8_7000/NGC4580/NGC4580_spatial_binning_maps_further.fits
-✅  NGC4580 finished in 3m10s
+✅  7000 / NGC4580 finished in 2m41s
