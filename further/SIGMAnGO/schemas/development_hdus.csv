@@ -1,0 +1,462 @@
+run,family,index,section,extname,dtype,bunit,scale,physical_unit,preview_coverage,archive_fill,archive_sources
+7000,gas,0,header,PRIMARY,,,,,,,
+7000,gas,1,quality,KEEP,uint8,1,boolean,1,REPLAY,,
+7000,gas,2,quality,VALID_BIN,uint8,1,boolean,1,REPLAY,,
+7000,gas,3,quality,BALMER,uint8,1,boolean,1,REPLAY,,
+7000,gas,4,quality,NII_BPT,int16,1,code,1,SOURCE,-1,NII_BPT
+7000,gas,5,quality,SII_BPT,int16,1,code,1,SOURCE,-1,SII_BPT
+7000,gas,6,quality,HII,uint8,1,boolean,1,REPLAY,,
+7000,gas,7,quality,SF,uint8,1,boolean,1,REPLAY,,
+7000,gas,8,quality,NONHII,uint8,1,boolean,1,REPLAY,,
+7000,gas,9,quality,NONSF,uint8,1,boolean,1,REPLAY,,
+7000,gas,10,quality,UNCLASSIFIED1,uint8,1,boolean,1,REPLAY,,
+7000,gas,11,quality,UNCLASSIFIED2,uint8,1,boolean,1,REPLAY,,
+7000,gas,12,quality,UPPER,uint8,1,boolean,1,REPLAY,,
+7000,gas,13,quality,SUBSTITUTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,14,quality,MODEL_CORR_INPUT_OK,uint8,1,boolean,1,REPLAY,,
+7000,gas,15,quality,MODEL_RAW_INPUT_OK,uint8,1,boolean,1,REPLAY,,
+7000,gas,16,quality,NII_HA_BPT,float64,,native,undeclared,SOURCE,upstream,NII_HA_BPT
+7000,gas,17,quality,SII_HA_BPT,float64,,native,undeclared,SOURCE,upstream,SII_HA_BPT
+7000,gas,18,quality,COMBINED_C20_METHOD,int16,1,code,1,SOURCE,-1,COMBINED_C20_METHOD
+7000,gas,19,quality,PYQZ_FLAG,int32,1,code,1,HII_OR_SF,-99,PYQZ_FLAG_HII|PYQZ_FLAG_SF
+7000,gas,20,quality,PYQZ_VALID,int16,1,code,1,HII_OR_SF,-99,PYQZ_VALID_HII|PYQZ_VALID_SF
+7000,gas,21,quality,NB_FLAG,int16,1,code,1,HII_OR_SF,-99,NB_FLAG_HII|NB_FLAG_SF
+7000,gas,22,quality,NB_OH_RELIABLE,int16,1,code,1,HII_OR_SF,-99,NB_OH_RELIABLE_HII|NB_OH_RELIABLE_SF
+7000,gas,23,quality,NB_LOGU_RELIABLE,int16,1,code,1,HII_OR_SF,-99,NB_LOGU_RELIABLE_HII|NB_LOGU_RELIABLE_SF
+7000,gas,24,quality,NB_LOGPK_RELIABLE,int16,1,code,1,HII_OR_SF,-99,NB_LOGPK_RELIABLE_HII|NB_LOGPK_RELIABLE_SF
+7000,gas,25,quality,NB_VALID,int16,1,code,1,HII_OR_SF,-99,NB_VALID_HII|NB_VALID_SF
+7000,gas,26,quality,JY22_FLAG,int16,1,code,1,HII_OR_SF,-99,JY22_FLAG_HII|JY22_FLAG_SF
+7000,gas,27,quality,JY22_FIT_OK,int16,1,code,1,HII_OR_SF,-99,JY22_FIT_OK_HII|JY22_FIT_OK_SF
+7000,gas,28,quality,JY22_VALID,int16,1,code,1,HII_OR_SF,-99,JY22_VALID_HII|JY22_VALID_SF
+7000,gas,29,quality,NE_SII_FIXED20,int16,1,boolean,1,SOURCE,0,NE_SII_FIXED20
+7000,gas,30,quality,NE_SII_EXACT_HIDEN,int16,1,boolean,1,SOURCE,0,NE_SII_EXACT_HIDEN
+7000,gas,31,quality,NII_K25_VALID,int16,1,boolean,1,HII_OR_SF,0,NII_K25_VALID_HII|NII_K25_VALID_SF
+7000,gas,32,quality,HB4861_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,33,quality,HB4861_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,34,quality,HB4861_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,35,quality,HB4861_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,36,quality,HB4861_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,37,quality,OIII4958_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,38,quality,OIII4958_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,39,quality,OIII4958_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,40,quality,OIII4958_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,41,quality,OIII4958_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,42,quality,OIII5006_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,43,quality,OIII5006_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,44,quality,OIII5006_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,45,quality,OIII5006_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,46,quality,OIII5006_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,47,quality,NII5754_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,48,quality,NII5754_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,49,quality,NII5754_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,50,quality,NII5754_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,51,quality,NII5754_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,52,quality,OI6300_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,53,quality,OI6300_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,54,quality,OI6300_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,55,quality,OI6300_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,56,quality,OI6300_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,57,quality,SIII6312_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,58,quality,SIII6312_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,59,quality,SIII6312_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,60,quality,SIII6312_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,61,quality,SIII6312_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,62,quality,OI6363_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,63,quality,OI6363_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,64,quality,OI6363_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,65,quality,OI6363_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,66,quality,OI6363_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,67,quality,NII6548_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,68,quality,NII6548_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,69,quality,NII6548_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,70,quality,NII6548_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,71,quality,NII6548_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,72,quality,HA6562_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,73,quality,HA6562_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,74,quality,HA6562_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,75,quality,HA6562_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,76,quality,HA6562_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,77,quality,NII6583_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,78,quality,NII6583_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,79,quality,NII6583_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,80,quality,NII6583_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,81,quality,NII6583_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,82,quality,SII6716_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,83,quality,SII6716_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,84,quality,SII6716_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,85,quality,SII6716_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,86,quality,SII6716_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,87,quality,SII6730_GOOD,uint8,1,boolean,1,REPLAY,,
+7000,gas,88,quality,SII6730_BAD,uint8,1,boolean,1,REPLAY,,
+7000,gas,89,quality,SII6730_DETECTED,uint8,1,boolean,1,REPLAY,,
+7000,gas,90,quality,SII6730_FAILED,uint8,1,boolean,1,REPLAY,,
+7000,gas,91,quality,SII6730_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+7000,gas,92,measurement,GAS_E_BV_BD,float64,mag,colour excess,mag,SOURCE,NaN,GAS_E_BV_BD
+7000,gas,93,measurement,GAS_E_BV_BD_ERR,float64,mag,colour excess,mag,SOURCE,NaN,GAS_E_BV_BD_ERR
+7000,gas,94,measurement,HB4861_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,HB4861_FLUX_CORR
+7000,gas,95,measurement,OIII4958_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OIII4958_FLUX_CORR
+7000,gas,96,measurement,OIII5006_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OIII5006_FLUX_CORR
+7000,gas,97,measurement,NII5754_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII5754_FLUX_CORR
+7000,gas,98,measurement,OI6300_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OI6300_FLUX_CORR
+7000,gas,99,measurement,SIII6312_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SIII6312_FLUX_CORR
+7000,gas,100,measurement,OI6363_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OI6363_FLUX_CORR
+7000,gas,101,measurement,NII6548_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII6548_FLUX_CORR
+7000,gas,102,measurement,HA6562_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,HA6562_FLUX_CORR
+7000,gas,103,measurement,NII6583_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII6583_FLUX_CORR
+7000,gas,104,measurement,SII6716_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SII6716_FLUX_CORR
+7000,gas,105,measurement,SII6730_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SII6730_FLUX_CORR
+7000,gas,106,measurement,HB4861_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,HB4861_FLUX_ERR_CORR
+7000,gas,107,measurement,OIII4958_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OIII4958_FLUX_ERR_CORR
+7000,gas,108,measurement,OIII5006_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OIII5006_FLUX_ERR_CORR
+7000,gas,109,measurement,NII5754_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII5754_FLUX_ERR_CORR
+7000,gas,110,measurement,OI6300_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OI6300_FLUX_ERR_CORR
+7000,gas,111,measurement,SIII6312_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SIII6312_FLUX_ERR_CORR
+7000,gas,112,measurement,OI6363_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OI6363_FLUX_ERR_CORR
+7000,gas,113,measurement,NII6548_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII6548_FLUX_ERR_CORR
+7000,gas,114,measurement,HA6562_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,HA6562_FLUX_ERR_CORR
+7000,gas,115,measurement,NII6583_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII6583_FLUX_ERR_CORR
+7000,gas,116,measurement,SII6716_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SII6716_FLUX_ERR_CORR
+7000,gas,117,measurement,SII6730_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SII6730_FLUX_ERR_CORR
+7000,gas,118,measurement,L_HA,float64,erg/s,linear,erg/s,SOURCE,NaN,HALPHA_LUMINOSITY_CORR
+7000,gas,119,measurement,SFR_HA,float64,M_sun/yr,linear,M_sun/yr,SOURCE,NaN,HALPHA_SFR_CORR
+7000,gas,120,measurement,LOG_SIGMA_SFR,float64,1,log10,M_sun/yr/kpc2,SOURCE,NaN,LOGSFR_SURFACE_DENSITY
+7000,gas,121,measurement,O_H_D16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_D16_HII|O_H_D16_SF
+7000,gas,122,measurement,O_H_PG16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_PG16_HII|O_H_PG16_SF
+7000,gas,123,measurement,O_H_N2S2_N06,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2S2_N06_HII|O_H_N2S2_N06_SF
+7000,gas,124,measurement,O_H_O3N2_M13,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3N2_M13_HII|O_H_O3N2_M13_SF
+7000,gas,125,measurement,O_H_N2_M13,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2_M13_HII|O_H_N2_M13_SF
+7000,gas,126,measurement,O_H_O3N2_PP04,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3N2_PP04_HII|O_H_O3N2_PP04_SF
+7000,gas,127,measurement,O_H_N2_PP04,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2_PP04_HII|O_H_N2_PP04_SF
+7000,gas,128,measurement,O_H_O3N2_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3N2_C20_HII|O_H_O3N2_C20_SF
+7000,gas,129,measurement,O_H_O3S2_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3S2_C20_HII|O_H_O3S2_C20_SF
+7000,gas,130,measurement,O_H_RS32_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_RS32_C20_HII|O_H_RS32_C20_SF
+7000,gas,131,measurement,O_H_R3_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_R3_C20_HII|O_H_R3_C20_SF
+7000,gas,132,measurement,O_H_N2_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2_C20_HII|O_H_N2_C20_SF
+7000,gas,133,measurement,O_H_S2_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_S2_C20_HII|O_H_S2_C20_SF
+7000,gas,134,measurement,O_H_O3N2_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_O3N2_C20_HII_ERR|O_H_O3N2_C20_SF_ERR
+7000,gas,135,measurement,O_H_O3S2_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_O3S2_C20_HII_ERR|O_H_O3S2_C20_SF_ERR
+7000,gas,136,measurement,O_H_RS32_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_RS32_C20_HII_ERR|O_H_RS32_C20_SF_ERR
+7000,gas,137,measurement,O_H_R3_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_R3_C20_HII_ERR|O_H_R3_C20_SF_ERR
+7000,gas,138,measurement,O_H_N2_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_N2_C20_HII_ERR|O_H_N2_C20_SF_ERR
+7000,gas,139,measurement,O_H_S2_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_S2_C20_HII_ERR|O_H_S2_C20_SF_ERR
+7000,gas,140,measurement,O_H_COMBINED_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_COMBINED_C20_HII|O_H_COMBINED_C20_SF
+7000,gas,141,measurement,O_H_COMBINED_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_COMBINED_C20_HII_ERR|O_H_COMBINED_C20_SF_ERR
+7000,gas,142,measurement,O_H_PYQZ,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_PYQZ_HII|O_H_PYQZ_SF
+7000,gas,143,measurement,O_H_PYQZ_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_PYQZ_HII_ERR|O_H_PYQZ_SF_ERR
+7000,gas,144,measurement,LOG_Q_PYQZ,float64,1,log10,cm/s,HII_OR_SF,NaN,LOG_Q_PYQZ_HII|LOG_Q_PYQZ_SF
+7000,gas,145,measurement,LOG_Q_PYQZ_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,LOG_Q_PYQZ_HII_ERR|LOG_Q_PYQZ_SF_ERR
+7000,gas,146,measurement,LOG_U_PYQZ,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_PYQZ_HII|LOG_U_PYQZ_SF
+7000,gas,147,measurement,LOG_U_PYQZ_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,LOG_U_PYQZ_HII_ERR|LOG_U_PYQZ_SF_ERR
+7000,gas,148,measurement,PYQZ_RS_OFFGRID,float64,%,linear,%,HII_OR_SF,NaN,PYQZ_RS_OFFGRID_HII|PYQZ_RS_OFFGRID_SF
+7000,gas,149,measurement,O_H_NEBULABAYES,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NEBULABAYES_HII|O_H_NEBULABAYES_SF
+7000,gas,150,measurement,O_H_NEBULABAYES_CI68_LOW,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NEBULABAYES_HII_CI68_LOW|O_H_NEBULABAYES_SF_CI68_LOW
+7000,gas,151,measurement,O_H_NEBULABAYES_CI68_HIGH,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NEBULABAYES_HII_CI68_HIGH|O_H_NEBULABAYES_SF_CI68_HIGH
+7000,gas,152,measurement,O_H_NEBULABAYES_MODE,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NEBULABAYES_HII_MODE|O_H_NEBULABAYES_SF_MODE
+7000,gas,153,measurement,LOG_U_NEBULABAYES,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_NEBULABAYES_HII|LOG_U_NEBULABAYES_SF
+7000,gas,154,measurement,LOG_U_NEBULABAYES_CI68_LOW,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_NEBULABAYES_HII_CI68_LOW|LOG_U_NEBULABAYES_SF_CI68_LOW
+7000,gas,155,measurement,LOG_U_NEBULABAYES_CI68_HIGH,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_NEBULABAYES_HII_CI68_HIGH|LOG_U_NEBULABAYES_SF_CI68_HIGH
+7000,gas,156,measurement,LOG_U_NEBULABAYES_MODE,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_NEBULABAYES_HII_MODE|LOG_U_NEBULABAYES_SF_MODE
+7000,gas,157,measurement,LOG_PK_NEBULABAYES,float64,1,log10,K cm-3,HII_OR_SF,NaN,LOG_PK_NEBULABAYES_HII|LOG_PK_NEBULABAYES_SF
+7000,gas,158,measurement,LOG_PK_NEBULABAYES_CI68_LOW,float64,1,log10,K cm-3,HII_OR_SF,NaN,LOG_PK_NEBULABAYES_HII_CI68_LOW|LOG_PK_NEBULABAYES_SF_CI68_LOW
+7000,gas,159,measurement,LOG_PK_NEBULABAYES_CI68_HIGH,float64,1,log10,K cm-3,HII_OR_SF,NaN,LOG_PK_NEBULABAYES_HII_CI68_HIGH|LOG_PK_NEBULABAYES_SF_CI68_HIGH
+7000,gas,160,measurement,LOG_PK_NEBULABAYES_MODE,float64,1,log10,K cm-3,HII_OR_SF,NaN,LOG_PK_NEBULABAYES_HII_MODE|LOG_PK_NEBULABAYES_SF_MODE
+7000,gas,161,measurement,NB_CHI2_RED,float64,1,linear,1,HII_OR_SF,NaN,NB_CHI2_RED_HII|NB_CHI2_RED_SF
+7000,gas,162,measurement,NB_NLOCALMAX,int16,1,code,1,HII_OR_SF,-99,NB_NLOCALMAX_HII|NB_NLOCALMAX_SF
+7000,gas,163,measurement,O_H_JY22,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_HII|O_H_JY22_SF
+7000,gas,164,measurement,O_H_JY22_16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_HII_16|O_H_JY22_SF_16
+7000,gas,165,measurement,O_H_JY22_84,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_HII_84|O_H_JY22_SF_84
+7000,gas,166,measurement,O_H_JY22_PREDEP,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_PREDEP_HII|O_H_JY22_PREDEP_SF
+7000,gas,167,measurement,O_H_JY22_PREDEP_16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_PREDEP_HII_16|O_H_JY22_PREDEP_SF_16
+7000,gas,168,measurement,O_H_JY22_PREDEP_84,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_PREDEP_HII_84|O_H_JY22_PREDEP_SF_84
+7000,gas,169,measurement,LOG_U_JY22,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_JY22_HII|LOG_U_JY22_SF
+7000,gas,170,measurement,LOG_U_JY22_16,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_JY22_HII_16|LOG_U_JY22_SF_16
+7000,gas,171,measurement,LOG_U_JY22_84,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_JY22_HII_84|LOG_U_JY22_SF_84
+7000,gas,172,measurement,JY22_CHI2_MIN,float64,1,linear,1,HII_OR_SF,NaN,JY22_CHI2_MIN_HII|JY22_CHI2_MIN_SF
+7000,gas,173,measurement,JY22_RESID_N2,float64,1,log10 residual,dex,HII_OR_SF,NaN,JY22_RESID_N2_HII|JY22_RESID_N2_SF
+7000,gas,174,measurement,JY22_RESID_S2,float64,1,log10 residual,dex,HII_OR_SF,NaN,JY22_RESID_S2_HII|JY22_RESID_S2_SF
+7000,gas,175,measurement,JY22_RESID_R3,float64,1,log10 residual,dex,HII_OR_SF,NaN,JY22_RESID_R3_HII|JY22_RESID_R3_SF
+7000,gas,176,measurement,JY22_RESID_NORM,float64,1,log10 residual,dex,HII_OR_SF,NaN,JY22_RESID_NORM_HII|JY22_RESID_NORM_SF
+7000,gas,177,measurement,NE_SII,float64,cm-3,linear,cm-3,SOURCE,NaN,NE_SII
+7000,gas,178,measurement,NE_SII_ALL,float64,cm-3,linear,cm-3,SOURCE,NaN,NE_SII_ALL
+7000,gas,179,measurement,NE_SII_ERR,float64,cm-3,linear,cm-3,SOURCE,NaN,NE_SII_ERR
+7000,gas,180,measurement,TE_NII,float64,K,linear,K,HII_OR_SF,NaN,TE_NII_HII|TE_NII_SF
+7000,gas,181,measurement,TE_NII_ERR,float64,K,linear,K,HII_OR_SF,NaN,TE_NII_HII_ERR|TE_NII_SF_ERR
+7000,gas,182,measurement,O_H_NII_K25,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NII_K25_HII|O_H_NII_K25_SF
+7000,gas,183,measurement,O_H_NII_K25_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_NII_K25_HII_ERR|O_H_NII_K25_SF_ERR
+7000,gas,184,measurement,SIGMA_SFR,float64,M_sun/yr/kpc2,linear,M_sun/yr/kpc2,REPLAY,,
+7000,gas,185,measurement,HA_SFR_INPUT,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,REPLAY,,
+7000,stellar,0,header,PRIMARY,,,,,,,
+7000,stellar,1,measurement,FLUX_R_CORR,float64,nanomaggies,linear,nanomaggies,SOURCE,NaN,FLUX_R_corr
+7000,stellar,2,measurement,FLUX_R_CORR_ERR,float64,nanomaggies,linear,nanomaggies,SOURCE,NaN,FLUX_R_corr_ERR
+7000,stellar,3,measurement,ML_R,float64,Msol/Lsol_R,linear,Msol/Lsol_R,SOURCE,NaN,ML_R
+7000,stellar,4,measurement,LOGMSTAR,float64,log(Msol),log10,Msol,SOURCE,NaN,LOGMSTAR
+7000,stellar,5,measurement,LOGMASS_SURFACE_DENSITY,float64,log(Msol/kpc2),log10,Msol/kpc2,SOURCE,NaN,LOGMASS_SURFACE_DENSITY
+7000,stellar,6,measurement,LOGMSTAR_ERR,float64,dex,log10 error,dex,SOURCE,NaN,LOGMSTAR_ERR
+7000,stellar,7,measurement,LOGMASS_SURFACE_DENSITY_ERR,float64,dex,log10 error,dex,SOURCE,NaN,LOGMASS_SURFACE_DENSITY_ERR
+7000,stellar,8,measurement,MAGNITUDE_R,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R
+7000,stellar,9,measurement,MAGNITUDE_R_UNCORRECTED,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R_UNCORRECTED
+7000,stellar,10,measurement,MAGNITUDE_R_ERR,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R_ERR
+7000,stellar,11,measurement,MAGNITUDE_R_UNCORRECTED_ERR,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R_UNCORRECTED_ERR
+7000,ewha,0,header,PRIMARY,,,,,,,
+7000,ewha,1,quality,CONT_HA_NPIX,int16,count,linear,count,SOURCE,0,CONT_HA_NPIX
+7000,ewha,2,measurement,OBS_HA6562_FLUX,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OBS_HA6562_FLUX
+7000,ewha,3,measurement,CONT_HA_MEAN,float64,erg s-1 cm-2 Angstrom-1,linear,erg s-1 cm-2 Angstrom-1,SOURCE,NaN,CONT_HA_MEAN
+7000,ewha,4,measurement,OBS_R_FLUX,float64,nanomaggies,linear,nanomaggies,SOURCE,NaN,OBS_R_FLUX
+7000,ewha,5,measurement,CONT_HA_RBAND,float64,erg s-1 cm-2 Angstrom-1,linear,erg s-1 cm-2 Angstrom-1,SOURCE,NaN,CONT_HA_RBAND
+7000,ewha,6,measurement,PROXY_EWHA,float64,Angstrom,linear,Angstrom,SOURCE,NaN,PROXY_EWHA
+7000,ewha,7,measurement,PSEUDO_EWHA,float64,Angstrom,linear,Angstrom,SOURCE,NaN,PSEUDO_EWHA
+7000_SFH16,stellar,0,header,PRIMARY,,,,,,,
+7000_SFH16,stellar,1,measurement,FLUX_R_CORR,float64,nanomaggies,linear,nanomaggies,SOURCE,NaN,FLUX_R_corr
+7000_SFH16,stellar,2,measurement,FLUX_R_CORR_ERR,float64,nanomaggies,linear,nanomaggies,SOURCE,NaN,FLUX_R_corr_ERR
+7000_SFH16,stellar,3,measurement,ML_R,float64,Msol/Lsol_R,linear,Msol/Lsol_R,SOURCE,NaN,ML_R
+7000_SFH16,stellar,4,measurement,LOGMSTAR,float64,log(Msol),log10,Msol,SOURCE,NaN,LOGMSTAR
+7000_SFH16,stellar,5,measurement,LOGMASS_SURFACE_DENSITY,float64,log(Msol/kpc2),log10,Msol/kpc2,SOURCE,NaN,LOGMASS_SURFACE_DENSITY
+7000_SFH16,stellar,6,measurement,LOGMSTAR_ERR,float64,dex,log10 error,dex,SOURCE,NaN,LOGMSTAR_ERR
+7000_SFH16,stellar,7,measurement,LOGMASS_SURFACE_DENSITY_ERR,float64,dex,log10 error,dex,SOURCE,NaN,LOGMASS_SURFACE_DENSITY_ERR
+7000_SFH16,stellar,8,measurement,MAGNITUDE_R,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R
+7000_SFH16,stellar,9,measurement,MAGNITUDE_R_UNCORRECTED,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R_UNCORRECTED
+7000_SFH16,stellar,10,measurement,MAGNITUDE_R_ERR,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R_ERR
+7000_SFH16,stellar,11,measurement,MAGNITUDE_R_UNCORRECTED_ERR,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R_UNCORRECTED_ERR
+8900,gas,0,header,PRIMARY,,,,,,,
+8900,gas,1,quality,KEEP,uint8,1,boolean,1,REPLAY,,
+8900,gas,2,quality,VALID_BIN,uint8,1,boolean,1,REPLAY,,
+8900,gas,3,quality,BALMER,uint8,1,boolean,1,REPLAY,,
+8900,gas,4,quality,NII_BPT,int16,1,code,1,SOURCE,-1,NII_BPT
+8900,gas,5,quality,SII_BPT,int16,1,code,1,SOURCE,-1,SII_BPT
+8900,gas,6,quality,HII,uint8,1,boolean,1,REPLAY,,
+8900,gas,7,quality,SF,uint8,1,boolean,1,REPLAY,,
+8900,gas,8,quality,NONHII,uint8,1,boolean,1,REPLAY,,
+8900,gas,9,quality,NONSF,uint8,1,boolean,1,REPLAY,,
+8900,gas,10,quality,UNCLASSIFIED1,uint8,1,boolean,1,REPLAY,,
+8900,gas,11,quality,UNCLASSIFIED2,uint8,1,boolean,1,REPLAY,,
+8900,gas,12,quality,UPPER,uint8,1,boolean,1,REPLAY,,
+8900,gas,13,quality,SUBSTITUTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,14,quality,MODEL_CORR_INPUT_OK,uint8,1,boolean,1,REPLAY,,
+8900,gas,15,quality,MODEL_RAW_INPUT_OK,uint8,1,boolean,1,REPLAY,,
+8900,gas,16,quality,NII_HA_BPT,float64,,native,undeclared,SOURCE,upstream,NII_HA_BPT
+8900,gas,17,quality,SII_HA_BPT,float64,,native,undeclared,SOURCE,upstream,SII_HA_BPT
+8900,gas,18,quality,COMBINED_C20_METHOD,int16,1,code,1,SOURCE,-1,COMBINED_C20_METHOD
+8900,gas,19,quality,PYQZ_FLAG,int32,1,code,1,HII_OR_SF,-99,PYQZ_FLAG_HII|PYQZ_FLAG_SF
+8900,gas,20,quality,PYQZ_VALID,int16,1,code,1,HII_OR_SF,-99,PYQZ_VALID_HII|PYQZ_VALID_SF
+8900,gas,21,quality,NB_FLAG,int16,1,code,1,HII_OR_SF,-99,NB_FLAG_HII|NB_FLAG_SF
+8900,gas,22,quality,NB_OH_RELIABLE,int16,1,code,1,HII_OR_SF,-99,NB_OH_RELIABLE_HII|NB_OH_RELIABLE_SF
+8900,gas,23,quality,NB_LOGU_RELIABLE,int16,1,code,1,HII_OR_SF,-99,NB_LOGU_RELIABLE_HII|NB_LOGU_RELIABLE_SF
+8900,gas,24,quality,NB_LOGPK_RELIABLE,int16,1,code,1,HII_OR_SF,-99,NB_LOGPK_RELIABLE_HII|NB_LOGPK_RELIABLE_SF
+8900,gas,25,quality,NB_VALID,int16,1,code,1,HII_OR_SF,-99,NB_VALID_HII|NB_VALID_SF
+8900,gas,26,quality,JY22_FLAG,int16,1,code,1,HII_OR_SF,-99,JY22_FLAG_HII|JY22_FLAG_SF
+8900,gas,27,quality,JY22_FIT_OK,int16,1,code,1,HII_OR_SF,-99,JY22_FIT_OK_HII|JY22_FIT_OK_SF
+8900,gas,28,quality,JY22_VALID,int16,1,code,1,HII_OR_SF,-99,JY22_VALID_HII|JY22_VALID_SF
+8900,gas,29,quality,NE_SII_FIXED20,int16,1,boolean,1,SOURCE,0,NE_SII_FIXED20
+8900,gas,30,quality,NE_SII_EXACT_HIDEN,int16,1,boolean,1,SOURCE,0,NE_SII_EXACT_HIDEN
+8900,gas,31,quality,NII_OII7325_VALID,int16,1,boolean,1,HII_OR_SF,0,NII_OII7325_VALID_HII|NII_OII7325_VALID_SF
+8900,gas,32,quality,NII_K25_VALID,int16,1,boolean,1,HII_OR_SF,0,NII_K25_VALID_HII|NII_K25_VALID_SF
+8900,gas,33,quality,HB4861_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,34,quality,HB4861_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,35,quality,HB4861_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,36,quality,HB4861_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,37,quality,HB4861_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,38,quality,OIII4958_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,39,quality,OIII4958_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,40,quality,OIII4958_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,41,quality,OIII4958_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,42,quality,OIII4958_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,43,quality,OIII5006_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,44,quality,OIII5006_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,45,quality,OIII5006_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,46,quality,OIII5006_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,47,quality,OIII5006_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,48,quality,NII5754_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,49,quality,NII5754_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,50,quality,NII5754_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,51,quality,NII5754_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,52,quality,NII5754_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,53,quality,OI6300_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,54,quality,OI6300_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,55,quality,OI6300_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,56,quality,OI6300_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,57,quality,OI6300_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,58,quality,SIII6312_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,59,quality,SIII6312_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,60,quality,SIII6312_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,61,quality,SIII6312_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,62,quality,SIII6312_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,63,quality,OI6363_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,64,quality,OI6363_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,65,quality,OI6363_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,66,quality,OI6363_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,67,quality,OI6363_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,68,quality,NII6548_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,69,quality,NII6548_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,70,quality,NII6548_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,71,quality,NII6548_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,72,quality,NII6548_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,73,quality,HA6562_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,74,quality,HA6562_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,75,quality,HA6562_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,76,quality,HA6562_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,77,quality,HA6562_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,78,quality,NII6583_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,79,quality,NII6583_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,80,quality,NII6583_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,81,quality,NII6583_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,82,quality,NII6583_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,83,quality,SII6716_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,84,quality,SII6716_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,85,quality,SII6716_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,86,quality,SII6716_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,87,quality,SII6716_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,88,quality,SII6730_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,89,quality,SII6730_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,90,quality,SII6730_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,91,quality,SII6730_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,92,quality,SII6730_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,93,quality,OII7318_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,94,quality,OII7318_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,95,quality,OII7318_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,96,quality,OII7318_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,97,quality,OII7318_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,98,quality,OII7319_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,99,quality,OII7319_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,100,quality,OII7319_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,101,quality,OII7319_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,102,quality,OII7319_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,103,quality,OII7329_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,104,quality,OII7329_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,105,quality,OII7329_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,106,quality,OII7329_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,107,quality,OII7329_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,108,quality,OII7330_GOOD,uint8,1,boolean,1,REPLAY,,
+8900,gas,109,quality,OII7330_BAD,uint8,1,boolean,1,REPLAY,,
+8900,gas,110,quality,OII7330_DETECTED,uint8,1,boolean,1,REPLAY,,
+8900,gas,111,quality,OII7330_FAILED,uint8,1,boolean,1,REPLAY,,
+8900,gas,112,quality,OII7330_UNUSABLE,uint8,1,boolean,1,REPLAY,,
+8900,gas,113,measurement,GAS_E_BV_BD,float64,mag,colour excess,mag,SOURCE,NaN,GAS_E_BV_BD
+8900,gas,114,measurement,GAS_E_BV_BD_ERR,float64,mag,colour excess,mag,SOURCE,NaN,GAS_E_BV_BD_ERR
+8900,gas,115,measurement,HB4861_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,HB4861_FLUX_CORR
+8900,gas,116,measurement,OIII4958_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OIII4958_FLUX_CORR
+8900,gas,117,measurement,OIII5006_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OIII5006_FLUX_CORR
+8900,gas,118,measurement,NII5754_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII5754_FLUX_CORR
+8900,gas,119,measurement,OI6300_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OI6300_FLUX_CORR
+8900,gas,120,measurement,SIII6312_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SIII6312_FLUX_CORR
+8900,gas,121,measurement,OI6363_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OI6363_FLUX_CORR
+8900,gas,122,measurement,NII6548_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII6548_FLUX_CORR
+8900,gas,123,measurement,HA6562_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,HA6562_FLUX_CORR
+8900,gas,124,measurement,NII6583_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII6583_FLUX_CORR
+8900,gas,125,measurement,SII6716_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SII6716_FLUX_CORR
+8900,gas,126,measurement,SII6730_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SII6730_FLUX_CORR
+8900,gas,127,measurement,OII7318_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OII7318_FLUX_CORR
+8900,gas,128,measurement,OII7319_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OII7319_FLUX_CORR
+8900,gas,129,measurement,OII7329_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OII7329_FLUX_CORR
+8900,gas,130,measurement,OII7330_FLUX_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OII7330_FLUX_CORR
+8900,gas,131,measurement,HB4861_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,HB4861_FLUX_ERR_CORR
+8900,gas,132,measurement,OIII4958_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OIII4958_FLUX_ERR_CORR
+8900,gas,133,measurement,OIII5006_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OIII5006_FLUX_ERR_CORR
+8900,gas,134,measurement,NII5754_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII5754_FLUX_ERR_CORR
+8900,gas,135,measurement,OI6300_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OI6300_FLUX_ERR_CORR
+8900,gas,136,measurement,SIII6312_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SIII6312_FLUX_ERR_CORR
+8900,gas,137,measurement,OI6363_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OI6363_FLUX_ERR_CORR
+8900,gas,138,measurement,NII6548_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII6548_FLUX_ERR_CORR
+8900,gas,139,measurement,HA6562_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,HA6562_FLUX_ERR_CORR
+8900,gas,140,measurement,NII6583_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,NII6583_FLUX_ERR_CORR
+8900,gas,141,measurement,SII6716_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SII6716_FLUX_ERR_CORR
+8900,gas,142,measurement,SII6730_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,SII6730_FLUX_ERR_CORR
+8900,gas,143,measurement,OII7318_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OII7318_FLUX_ERR_CORR
+8900,gas,144,measurement,OII7319_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OII7319_FLUX_ERR_CORR
+8900,gas,145,measurement,OII7329_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OII7329_FLUX_ERR_CORR
+8900,gas,146,measurement,OII7330_FLUX_ERR_CORR,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OII7330_FLUX_ERR_CORR
+8900,gas,147,measurement,L_HA,float64,erg/s,linear,erg/s,SOURCE,NaN,HALPHA_LUMINOSITY_CORR
+8900,gas,148,measurement,SFR_HA,float64,M_sun/yr,linear,M_sun/yr,SOURCE,NaN,HALPHA_SFR_CORR
+8900,gas,149,measurement,LOG_SIGMA_SFR,float64,1,log10,M_sun/yr/kpc2,SOURCE,NaN,LOGSFR_SURFACE_DENSITY
+8900,gas,150,measurement,O_H_D16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_D16_HII|O_H_D16_SF
+8900,gas,151,measurement,O_H_PG16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_PG16_HII|O_H_PG16_SF
+8900,gas,152,measurement,O_H_N2S2_N06,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2S2_N06_HII|O_H_N2S2_N06_SF
+8900,gas,153,measurement,O_H_O3N2_M13,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3N2_M13_HII|O_H_O3N2_M13_SF
+8900,gas,154,measurement,O_H_N2_M13,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2_M13_HII|O_H_N2_M13_SF
+8900,gas,155,measurement,O_H_O3N2_PP04,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3N2_PP04_HII|O_H_O3N2_PP04_SF
+8900,gas,156,measurement,O_H_N2_PP04,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2_PP04_HII|O_H_N2_PP04_SF
+8900,gas,157,measurement,O_H_O3N2_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3N2_C20_HII|O_H_O3N2_C20_SF
+8900,gas,158,measurement,O_H_O3S2_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3S2_C20_HII|O_H_O3S2_C20_SF
+8900,gas,159,measurement,O_H_RS32_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_RS32_C20_HII|O_H_RS32_C20_SF
+8900,gas,160,measurement,O_H_R3_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_R3_C20_HII|O_H_R3_C20_SF
+8900,gas,161,measurement,O_H_N2_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2_C20_HII|O_H_N2_C20_SF
+8900,gas,162,measurement,O_H_S2_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_S2_C20_HII|O_H_S2_C20_SF
+8900,gas,163,measurement,O_H_O3N2_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_O3N2_C20_HII_ERR|O_H_O3N2_C20_SF_ERR
+8900,gas,164,measurement,O_H_O3S2_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_O3S2_C20_HII_ERR|O_H_O3S2_C20_SF_ERR
+8900,gas,165,measurement,O_H_RS32_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_RS32_C20_HII_ERR|O_H_RS32_C20_SF_ERR
+8900,gas,166,measurement,O_H_R3_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_R3_C20_HII_ERR|O_H_R3_C20_SF_ERR
+8900,gas,167,measurement,O_H_N2_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_N2_C20_HII_ERR|O_H_N2_C20_SF_ERR
+8900,gas,168,measurement,O_H_S2_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_S2_C20_HII_ERR|O_H_S2_C20_SF_ERR
+8900,gas,169,measurement,O_H_COMBINED_C20,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_COMBINED_C20_HII|O_H_COMBINED_C20_SF
+8900,gas,170,measurement,O_H_COMBINED_C20_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_COMBINED_C20_HII_ERR|O_H_COMBINED_C20_SF_ERR
+8900,gas,171,measurement,O_H_PYQZ,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_PYQZ_HII|O_H_PYQZ_SF
+8900,gas,172,measurement,O_H_PYQZ_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_PYQZ_HII_ERR|O_H_PYQZ_SF_ERR
+8900,gas,173,measurement,LOG_Q_PYQZ,float64,1,log10,cm/s,HII_OR_SF,NaN,LOG_Q_PYQZ_HII|LOG_Q_PYQZ_SF
+8900,gas,174,measurement,LOG_Q_PYQZ_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,LOG_Q_PYQZ_HII_ERR|LOG_Q_PYQZ_SF_ERR
+8900,gas,175,measurement,LOG_U_PYQZ,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_PYQZ_HII|LOG_U_PYQZ_SF
+8900,gas,176,measurement,LOG_U_PYQZ_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,LOG_U_PYQZ_HII_ERR|LOG_U_PYQZ_SF_ERR
+8900,gas,177,measurement,PYQZ_RS_OFFGRID,float64,%,linear,%,HII_OR_SF,NaN,PYQZ_RS_OFFGRID_HII|PYQZ_RS_OFFGRID_SF
+8900,gas,178,measurement,O_H_NEBULABAYES,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NEBULABAYES_HII|O_H_NEBULABAYES_SF
+8900,gas,179,measurement,O_H_NEBULABAYES_CI68_LOW,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NEBULABAYES_HII_CI68_LOW|O_H_NEBULABAYES_SF_CI68_LOW
+8900,gas,180,measurement,O_H_NEBULABAYES_CI68_HIGH,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NEBULABAYES_HII_CI68_HIGH|O_H_NEBULABAYES_SF_CI68_HIGH
+8900,gas,181,measurement,O_H_NEBULABAYES_MODE,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NEBULABAYES_HII_MODE|O_H_NEBULABAYES_SF_MODE
+8900,gas,182,measurement,LOG_U_NEBULABAYES,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_NEBULABAYES_HII|LOG_U_NEBULABAYES_SF
+8900,gas,183,measurement,LOG_U_NEBULABAYES_CI68_LOW,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_NEBULABAYES_HII_CI68_LOW|LOG_U_NEBULABAYES_SF_CI68_LOW
+8900,gas,184,measurement,LOG_U_NEBULABAYES_CI68_HIGH,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_NEBULABAYES_HII_CI68_HIGH|LOG_U_NEBULABAYES_SF_CI68_HIGH
+8900,gas,185,measurement,LOG_U_NEBULABAYES_MODE,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_NEBULABAYES_HII_MODE|LOG_U_NEBULABAYES_SF_MODE
+8900,gas,186,measurement,LOG_PK_NEBULABAYES,float64,1,log10,K cm-3,HII_OR_SF,NaN,LOG_PK_NEBULABAYES_HII|LOG_PK_NEBULABAYES_SF
+8900,gas,187,measurement,LOG_PK_NEBULABAYES_CI68_LOW,float64,1,log10,K cm-3,HII_OR_SF,NaN,LOG_PK_NEBULABAYES_HII_CI68_LOW|LOG_PK_NEBULABAYES_SF_CI68_LOW
+8900,gas,188,measurement,LOG_PK_NEBULABAYES_CI68_HIGH,float64,1,log10,K cm-3,HII_OR_SF,NaN,LOG_PK_NEBULABAYES_HII_CI68_HIGH|LOG_PK_NEBULABAYES_SF_CI68_HIGH
+8900,gas,189,measurement,LOG_PK_NEBULABAYES_MODE,float64,1,log10,K cm-3,HII_OR_SF,NaN,LOG_PK_NEBULABAYES_HII_MODE|LOG_PK_NEBULABAYES_SF_MODE
+8900,gas,190,measurement,NB_CHI2_RED,float64,1,linear,1,HII_OR_SF,NaN,NB_CHI2_RED_HII|NB_CHI2_RED_SF
+8900,gas,191,measurement,NB_NLOCALMAX,int16,1,code,1,HII_OR_SF,-99,NB_NLOCALMAX_HII|NB_NLOCALMAX_SF
+8900,gas,192,measurement,O_H_JY22,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_HII|O_H_JY22_SF
+8900,gas,193,measurement,O_H_JY22_16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_HII_16|O_H_JY22_SF_16
+8900,gas,194,measurement,O_H_JY22_84,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_HII_84|O_H_JY22_SF_84
+8900,gas,195,measurement,O_H_JY22_PREDEP,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_PREDEP_HII|O_H_JY22_PREDEP_SF
+8900,gas,196,measurement,O_H_JY22_PREDEP_16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_PREDEP_HII_16|O_H_JY22_PREDEP_SF_16
+8900,gas,197,measurement,O_H_JY22_PREDEP_84,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_JY22_PREDEP_HII_84|O_H_JY22_PREDEP_SF_84
+8900,gas,198,measurement,LOG_U_JY22,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_JY22_HII|LOG_U_JY22_SF
+8900,gas,199,measurement,LOG_U_JY22_16,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_JY22_HII_16|LOG_U_JY22_SF_16
+8900,gas,200,measurement,LOG_U_JY22_84,float64,1,log10,U,HII_OR_SF,NaN,LOG_U_JY22_HII_84|LOG_U_JY22_SF_84
+8900,gas,201,measurement,JY22_CHI2_MIN,float64,1,linear,1,HII_OR_SF,NaN,JY22_CHI2_MIN_HII|JY22_CHI2_MIN_SF
+8900,gas,202,measurement,JY22_RESID_N2,float64,1,log10 residual,dex,HII_OR_SF,NaN,JY22_RESID_N2_HII|JY22_RESID_N2_SF
+8900,gas,203,measurement,JY22_RESID_S2,float64,1,log10 residual,dex,HII_OR_SF,NaN,JY22_RESID_S2_HII|JY22_RESID_S2_SF
+8900,gas,204,measurement,JY22_RESID_R3,float64,1,log10 residual,dex,HII_OR_SF,NaN,JY22_RESID_R3_HII|JY22_RESID_R3_SF
+8900,gas,205,measurement,JY22_RESID_NORM,float64,1,log10 residual,dex,HII_OR_SF,NaN,JY22_RESID_NORM_HII|JY22_RESID_NORM_SF
+8900,gas,206,measurement,NE_SII,float64,cm-3,linear,cm-3,SOURCE,NaN,NE_SII
+8900,gas,207,measurement,NE_SII_ALL,float64,cm-3,linear,cm-3,SOURCE,NaN,NE_SII_ALL
+8900,gas,208,measurement,NE_SII_ERR,float64,cm-3,linear,cm-3,SOURCE,NaN,NE_SII_ERR
+8900,gas,209,measurement,TE_NII,float64,K,linear,K,HII_OR_SF,NaN,TE_NII_HII|TE_NII_SF
+8900,gas,210,measurement,TE_OIII_NII_CHAIN,float64,K,linear,K,HII_OR_SF,NaN,TE_OIII_NII_CHAIN_HII|TE_OIII_NII_CHAIN_SF
+8900,gas,211,measurement,TE_NII_ERR,float64,K,linear,K,HII_OR_SF,NaN,TE_NII_HII_ERR|TE_NII_SF_ERR
+8900,gas,212,measurement,TE_OIII_NII_CHAIN_ERR,float64,K,linear,K,HII_OR_SF,NaN,TE_OIII_NII_CHAIN_HII_ERR|TE_OIII_NII_CHAIN_SF_ERR
+8900,gas,213,measurement,O_PLUS_NII_OII7325,float64,1,linear,ion/H+,HII_OR_SF,NaN,O_PLUS_NII_OII7325_HII|O_PLUS_NII_OII7325_SF
+8900,gas,214,measurement,O_PLUS_NII_OII7325_ERR,float64,1,linear,ion/H+,HII_OR_SF,NaN,O_PLUS_NII_OII7325_HII_ERR|O_PLUS_NII_OII7325_SF_ERR
+8900,gas,215,measurement,O_DPLUS_NII_OII7325,float64,1,linear,ion/H+,HII_OR_SF,NaN,O_DPLUS_NII_OII7325_HII|O_DPLUS_NII_OII7325_SF
+8900,gas,216,measurement,O_DPLUS_NII_OII7325_ERR,float64,1,linear,ion/H+,HII_OR_SF,NaN,O_DPLUS_NII_OII7325_HII_ERR|O_DPLUS_NII_OII7325_SF_ERR
+8900,gas,217,measurement,O_H_NII_OII7325,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NII_OII7325_HII|O_H_NII_OII7325_SF
+8900,gas,218,measurement,O_H_NII_K25,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_NII_K25_HII|O_H_NII_K25_SF
+8900,gas,219,measurement,O_H_NII_OII7325_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_NII_OII7325_HII_ERR|O_H_NII_OII7325_SF_ERR
+8900,gas,220,measurement,O_H_NII_K25_ERR,float64,1,log10 error,dex,HII_OR_SF,NaN,O_H_NII_K25_HII_ERR|O_H_NII_K25_SF_ERR
+8900,gas,221,measurement,SIGMA_SFR,float64,M_sun/yr/kpc2,linear,M_sun/yr/kpc2,REPLAY,,
+8900,gas,222,measurement,HA_SFR_INPUT,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,REPLAY,,
+8900,stellar,0,header,PRIMARY,,,,,,,
+8900,stellar,1,measurement,FLUX_R_CORR,float64,nanomaggies,linear,nanomaggies,SOURCE,NaN,FLUX_R_corr
+8900,stellar,2,measurement,FLUX_R_CORR_ERR,float64,nanomaggies,linear,nanomaggies,SOURCE,NaN,FLUX_R_corr_ERR
+8900,stellar,3,measurement,ML_R,float64,Msol/Lsol_R,linear,Msol/Lsol_R,SOURCE,NaN,ML_R
+8900,stellar,4,measurement,LOGMSTAR,float64,log(Msol),log10,Msol,SOURCE,NaN,LOGMSTAR
+8900,stellar,5,measurement,LOGMASS_SURFACE_DENSITY,float64,log(Msol/kpc2),log10,Msol/kpc2,SOURCE,NaN,LOGMASS_SURFACE_DENSITY
+8900,stellar,6,measurement,LOGMSTAR_ERR,float64,dex,log10 error,dex,SOURCE,NaN,LOGMSTAR_ERR
+8900,stellar,7,measurement,LOGMASS_SURFACE_DENSITY_ERR,float64,dex,log10 error,dex,SOURCE,NaN,LOGMASS_SURFACE_DENSITY_ERR
+8900,stellar,8,measurement,MAGNITUDE_R,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R
+8900,stellar,9,measurement,MAGNITUDE_R_UNCORRECTED,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R_UNCORRECTED
+8900,stellar,10,measurement,MAGNITUDE_R_ERR,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R_ERR
+8900,stellar,11,measurement,MAGNITUDE_R_UNCORRECTED_ERR,float64,mag_AB,magnitude,mag_AB,SOURCE,NaN,MAGNITUDE_R_UNCORRECTED_ERR
+8900,ewha,0,header,PRIMARY,,,,,,,
+8900,ewha,1,quality,CONT_HA_NPIX,int16,count,linear,count,SOURCE,0,CONT_HA_NPIX
+8900,ewha,2,measurement,OBS_HA6562_FLUX,float64,1e-20 erg s-1 cm-2,linear,1e-20 erg s-1 cm-2,SOURCE,NaN,OBS_HA6562_FLUX
+8900,ewha,3,measurement,CONT_HA_MEAN,float64,erg s-1 cm-2 Angstrom-1,linear,erg s-1 cm-2 Angstrom-1,SOURCE,NaN,CONT_HA_MEAN
+8900,ewha,4,measurement,OBS_R_FLUX,float64,nanomaggies,linear,nanomaggies,SOURCE,NaN,OBS_R_FLUX
+8900,ewha,5,measurement,CONT_HA_RBAND,float64,erg s-1 cm-2 Angstrom-1,linear,erg s-1 cm-2 Angstrom-1,SOURCE,NaN,CONT_HA_RBAND
+8900,ewha,6,measurement,PROXY_EWHA,float64,Angstrom,linear,Angstrom,SOURCE,NaN,PROXY_EWHA
+8900,ewha,7,measurement,PSEUDO_EWHA,float64,Angstrom,linear,Angstrom,SOURCE,NaN,PSEUDO_EWHA

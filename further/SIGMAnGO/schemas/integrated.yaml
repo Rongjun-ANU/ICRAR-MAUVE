@@ -1,0 +1,60 @@
+# D10 Local catalogue contract. Field order sets the ECSV display order.
+profile: D10-1
+keys:
+  run: [cube, band, variant, keyword, role, build, manifest_sha256, product_sha256]
+  observation: [galaxy, cube, band, stellar_run, gas_run, ew_run]
+  aperture: [run_id, component, segment, region, support, shape, selected_sha256, used_sha256]
+  result: [aperture_id, method_id, recipe_id]
+  measurement: [result_id, quantity]
+  cell: [observation_id, column]
+runs: {stellar_run: stellar, gas_run: gas, ew_run: ewha}
+regions: [total, HII, SF]
+# Each method has one owning module and a closed set of eligible apertures.
+methods:
+  - ids: [stellar]
+    role: stellar
+    regions: [total]
+    supports: [photometry, light, mass]
+  - ids: [mass_proxy]
+    role: stellar
+    regions: [total]
+    supports: [mass]
+  - ids: [halpha]
+    role: gas
+    regions: [total, HII, SF]
+    supports: [rate]
+  - ids: [D16, PG16, N2S2-N06, O3N2-M13, N2-M13, O3N2-PP04, N2-PP04,
+          O3N2-C20, O3S2-C20, RS32-C20, R3-C20, N2-C20, S2-C20, Combined-C20]
+    role: gas
+    regions: [total, HII, SF]
+    supports: [per_line, strict_snr]
+  - {ids: [pyqz, nebulabayes, jy22], role: gas, regions: [HII, SF], supports: [common6]}
+  - {ids: [NE_SII], role: gas, regions: [HII, SF], supports: [density]}
+  - {ids: [TE_NII, NII_K25], role: gas, regions: [HII, SF], supports: [nitrogen]}
+  - {ids: [NII_OII7325, BR24_DIRECT], role: gas, regions: [HII, SF], supports: [oxygen]}
+# The component selection precedes the region and measurement masks.
+pair:
+  cube: NGC4567_8
+  members: {NGC4567: 1, NGC4568: 2}
+  mixed: 0
+  band: "7000"
+  hdu: 0
+  filename: NGC4567_8_photometric_segmentation_7000.fits
+  sha256: 0949c4ea9c8f7d12eeff0d4d2af1ac5af57d0cb5a486527a50fa025aeb6e8edb
+# Input type and printed decimals. Preserve the source scalars in the companion.
+properties:
+  z:             [float64, 6]
+  wiki_logMstar: [float32, 4]
+  wiki_logSFR:   [float32, 4]
+  wiki_logMHI:   [float64, 4]
+  wiki_logMH2:   [float32, 4]
+  wiki_DMS:      [float32, 4]
+  wiki_vel:      [int16, 0]
+  wiki_class:    [float64, 0]
+# A single selector per science column. Additional results stay in the index.
+measurements:
+  logMstar:   {run: stellar_run, region: total, support: mass, method: stellar, recipe: R-1, quantity: log_mstar, decimals: 4, scale: log10, unit: M_sun}
+  logSFR:     {run: gas_run, region: total, support: rate, method: halpha, recipe: HA-1, quantity: log_sfr, decimals: 4, scale: log10, unit: M_sun/yr}
+  logSFR_HII: {run: gas_run, region: HII, support: rate, method: halpha, recipe: HA-1, quantity: log_sfr, decimals: 4, scale: log10, unit: M_sun/yr}
+  logSFR_SF:  {run: gas_run, region: SF, support: rate, method: halpha, recipe: HA-1, quantity: log_sfr, decimals: 4, scale: log10, unit: M_sun/yr}
+  OH_M13:     {run: gas_run, region: total, support: per_line, method: O3N2-M13, recipe: M13-1, quantity: o_h, decimals: 4, scale: 12+log10, unit: O/H}

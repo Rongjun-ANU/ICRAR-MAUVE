@@ -1,0 +1,651 @@
+# Trial storage contract for the observed MAUVE v7.6.8 layouts.
+# unit preserves the legacy BUNIT. Physical denotes the quantity before taking logs.
+version: "0.1"
+legacy_version: "further-ic3392-1"
+runs:
+  "7000":
+    products: gas stellar ewha
+    lines: HB4861 OIII4958 OIII5006 NII5754 OI6300 SIII6312 OI6363 NII6548 HA6562 NII6583 SII6716 SII6730
+  "7000_SFH16":
+    products: stellar
+  "8900":
+    products: gas stellar ewha
+    lines: HB4861 OIII4958 OIII5006 NII5754 OI6300 SIII6312 OI6363 NII6548 HA6562 NII6583 SII6716 SII6730 OII7318 OII7319 OII7329 OII7330
+
+axes:
+  region: HII SF
+  density: HII SF NONHII NONSF UNCLASSIFIED2 UNCLASSIFIED1
+  log_density: HII SF NONHII NONSF UNCLASSIFIED2 UNCLASSIFIED1 UPPER
+  c20: O3N2 O3S2 RS32 R3 N2 S2
+  interval: CI68_LOW CI68_HIGH
+  percentile: "16 84"
+
+# Independent boolean images, stored as uint8, 0 false and 1 true.
+masks:
+  KEEP: Original spatial mask equals zero after row-major reconstruction.
+  VALID_BIN: Finite, nonnegative spatial BINID.
+  BALMER: Both Balmer lines pass the legacy raw comparisons.
+  HII: Classification 2 requires central NII HII with stable HII or composite offsets and HII at all four SII offsets, subject to the line cases.
+  SF: Classification 1 accepts HII or composite on NII and HII on SII.
+  NONHII: Stable classification 2 outside HII. May overlap UPPER.
+  NONSF: Classified under scheme 1 outside SF.
+  UNCLASSIFIED1: Both Balmer lines pass and classification 1 remains unresolved.
+  UNCLASSIFIED2: Both Balmer lines pass and classification 2 remains unresolved.
+  UPPER: Raw Hα fails or Hα passes and Hβ fails. Missing measurements can satisfy neither comparison.
+  SUBSTITUTED: Balmer gate failed and the replacement Hα flux used for SFR is finite.
+
+additions:
+  SIGMA_SFR:
+    unit: M_sun/yr/kpc2
+    physical_unit: M_sun/yr/kpc2
+    scale: linear
+    dtype: float64
+    definition: Divide SFR_HA by projected area in kpc² then multiply by the applied inclination factor.
+  HA_SFR_INPUT:
+    unit: 1e-20 erg s-1 cm-2
+    physical_unit: 1e-20 erg s-1 cm-2
+    scale: linear
+    dtype: float64
+    definition: Corrected Hα where BALMER passes. Else use maximum of raw Hα and NOISE, preserving NaN.
+
+provenance:
+  schema_version: Exact SIGMAnGO schema version.
+  software_version: Version of the SIGMAnGO build.
+  source_sha256: Digest of the source manifest, including uncommitted inputs.
+  recipe_sha256: Digest of the resolved settings, thresholds and methods.
+  input_sha256: Logical input identifiers and SHA-256 of stored bytes, including config for the nGIST CONFIG.
+  resource_sha256: Logical resource identifiers and SHA-256 of tables, templates or grids.
+  resource_versions: Version for each resource ID. Use the content hash for an unversioned resource.
+  cube: Base cube ID including both components for a combined cube.
+  run: Wavelength branch and stellar variant.
+  product: Product family for the selected run.
+  build: Local build identifier.
+  created_utc: ISO 8601 timestamp ending in Z.
+  seed: Nonnegative random seed from the recipe.
+  geometry: Projected area_kpc2, distance_mpc and applied inclination_factor.
+  dust_law: Attenuation law identifier.
+  imf: Stellar initial mass function identifier.
+  calibrations: Ordered list of calibration IDs active in the product.
+  flags_version: Version of the quality and selection definitions.
+
+types:
+  header: {unit: "", dtype: uint8, scale: header, fill: none}
+  native: {unit: "", physical: undeclared, scale: native, fill: upstream}
+  native_flux: {unit: "", physical: "1e-20 erg s-1 cm-2 (recipe)", fill: upstream}
+  native_id: {unit: "", physical: identifier, scale: code, fill: upstream}
+  flux: {unit: 1e-20 erg s-1 cm-2}
+  continuum: {unit: erg s-1 cm-2 Angstrom-1}
+  count: {unit: count, dtype: int16, fill: 0}
+  ew: {unit: Angstrom}
+  photo: {unit: nanomaggies}
+  ml: {unit: Msol/Lsol_R}
+  logmass: {unit: log(Msol), physical: Msol, scale: log10}
+  logmass_density: {unit: log(Msol/kpc2), physical: Msol/kpc2, scale: log10}
+  mag: {unit: mag_AB, scale: magnitude}
+  dex: {unit: dex, scale: log10 error}
+  ebv: {unit: mag, scale: colour excess}
+  luminosity: {unit: erg/s}
+  sfr: {unit: M_sun/yr}
+  density: {unit: M_sun/yr/kpc2}
+  log_density: {unit: "1", physical: M_sun/yr/kpc2, scale: log10}
+  abundance: {unit: "1", physical: O/H, scale: 12+log10}
+  q: {unit: "1", physical: cm/s, scale: log10}
+  u: {unit: "1", physical: U, scale: log10}
+  pressure: {unit: "1", physical: K cm-3, scale: log10}
+  dex_error: {unit: "1", physical: dex, scale: log10 error}
+  residual: {unit: "1", physical: dex, scale: log10 residual}
+  ionic: {unit: "1", physical: ion/H+}
+  statistic: {unit: "1"}
+  class: {unit: "1", dtype: int16, scale: code, fill: -1}
+  state: {unit: "1", dtype: int16, scale: code, fill: -99}
+  pyqz_flag: {unit: "1", dtype: int32, scale: code, fill: -99}
+  percent: {unit: "%"}
+  temperature: {unit: K}
+  electron: {unit: cm-3}
+  binary: {unit: "1", dtype: int16, scale: boolean, fill: 0}
+
+fields:
+  stellar:
+    - names: PRIMARY
+      kind: PRIMARY
+      type: header
+      domain: file
+      requires: "{band}.spatial_binning"
+      validity: Header only
+      definition: Preserve augmented stellar primary metadata and original header identity.
+    - names: BINID
+      type: native_id
+      domain: pixel
+      action: Reference
+      requires: "{band}.spatial_binning"
+      validity: Finite nonnegative spatial bin
+      definition: Spatial assignment for the matching wavelength run. SFH16 inherits regular 7000 assignments.
+    - names: FLUX SNR SNRBIN XBIN YBIN
+      type: native
+      domain: spatial binning
+      action: Reference
+      requires: "{band}.spatial_binning"
+      validity: Native grid and signed bin convention
+      definition: Original spatial flux, signal-to-noise or bin coordinates. Preserve native units and nulls.
+    - names: FLUX_R_corr
+      type: photo
+      domain: pixel
+      validity: Bin member with valid cube photometry
+      definition: Attenuation-corrected synthetic R flux per pixel from the bin mean.
+    - names: FLUX_R_corr_ERR
+      type: photo
+      domain: pixel
+      validity: Finite propagated uncertainty
+      definition: Corrected R flux uncertainty.
+      uncertainty: Legacy propagated 1σ
+    - names: ML_R
+      type: ml
+      domain: stellar bin
+      validity: Matched SFH weights and template grid
+      definition: Stellar R mass-to-light ratio for the selected fit and light normalisation.
+    - names: LOGMSTAR
+      type: logmass
+      domain: pixel
+      validity: Positive finite stellar mass
+      definition: Stellar mass per valid pixel from bin-mean R luminosity and stellar M/L.
+    - names: LOGMASS_SURFACE_DENSITY
+      type: logmass_density
+      domain: pixel
+      validity: Positive finite stellar surface density
+      definition: Stellar mass per projected pixel area with the applied inclination correction.
+    - names: LOGMSTAR_ERR LOGMASS_SURFACE_DENSITY_ERR
+      type: dex
+      domain: pixel
+      validity: Finite propagated uncertainty
+      definition: Uncertainty on the corresponding logarithmic stellar quantity.
+      uncertainty: Photometry and attenuation only, excluding M/L, distance and geometry systematics
+    - names: MAGNITUDE_R MAGNITUDE_R_UNCORRECTED
+      type: mag
+      domain: pixel
+      validity: Finite magnitude
+      definition: Synthetic AB magnitude of the mean R flux per valid pixel. UNCORRECTED supplies the R-band EW comparison.
+    - names: MAGNITUDE_R_ERR MAGNITUDE_R_UNCORRECTED_ERR
+      type: mag
+      domain: pixel
+      validity: Finite uncertainty
+      definition: AB magnitude uncertainty for the corresponding R image.
+      uncertainty: Legacy propagated 1σ in mag
+
+  ewha:
+    - names: OBS_HA6562_FLUX
+      kind: PRIMARY
+      type: flux
+      domain: spatial bin
+      validity: Finite observed Hα
+      definition: Legacy primary image of per-bin observed Hα, broadcast over the bin. Preserve primary cards.
+    - names: CONT_HA_MEAN
+      type: continuum
+      domain: spatial bin
+      validity: Finite continuum samples
+      definition: Mean rest-frame flux density over the Hα window shifted by galaxy redshift and gas velocity.
+    - names: CONT_HA_NPIX
+      type: count
+      domain: spatial bin
+      validity: Nonnegative count
+      definition: Count of finite spatial and wavelength samples in the bin and shifted window.
+    - names: OBS_R_FLUX
+      type: photo
+      domain: spatial bin
+      validity: Finite regular uncorrected photometry
+      definition: R flux from the matching regular MAGNITUDE_R_UNCORRECTED.
+    - names: CONT_HA_RBAND
+      type: continuum
+      domain: spatial bin
+      validity: Finite R continuum
+      definition: R-based spectral flux density at the legacy Hα reference wavelength.
+    - names: PROXY_EWHA
+      type: ew
+      domain: spatial bin
+      validity: Finite observed Hα and finite positive spectral continuum
+      definition: Observed Hα divided by the measured spectral continuum.
+    - names: PSEUDO_EWHA
+      type: ew
+      domain: spatial bin
+      validity: Finite observed Hα and finite positive R-based continuum
+      definition: Legacy Hα EW estimate from synthetic R photometry.
+
+  gas:
+    - names: PRIMARY
+      kind: PRIMARY
+      type: header
+      domain: file
+      requires: "{band}.gas_bin"
+      validity: Header only
+      definition: Preserve augmented gas metadata including dust, classification, calibration and model settings.
+    - names: BIN_ID
+      type: native_id
+      domain: pixel
+      action: Reference
+      requires: "{band}.gas_bin"
+      validity: Native gas grid
+      definition: Native gas fit bin ID. Keep distinct from spatial BINID.
+    - names: V_STARS2 SIGMA_STARS2 CHI2_TOT NII_HA_BPT SII_HA_BPT
+      type: native
+      domain: gas bin
+      action: Reference
+      requires: "{band}.gas_bin"
+      validity: Native gas grid
+      definition: Native stellar kinematics, fit statistic or nGIST BPT output. Preserve separately from corrected BPT classes.
+    - names: "{line}_FLUX"
+      type: native_flux
+      domain: gas bin
+      action: Reference
+      requires: "{band}.gas_bin"
+      validity: Native gas grid
+      definition: "Observed {line} flux. Use the frozen gas recipe scale only for the paired inputs."
+    - names: "{line}_FLUX_ERR"
+      type: native_flux
+      domain: gas bin
+      action: Reference
+      requires: "{band}.gas_bin"
+      validity: Native gas grid
+      definition: "Reported {line} flux error on the same scale as its native flux."
+      uncertainty: Native fit error
+    - names: "{line}_VEL {line}_SIGMA {line}_SIGMA_CORR"
+      type: native
+      domain: gas bin
+      action: Reference
+      requires: "{band}.gas_bin"
+      validity: Native gas grid
+      definition: "Native {line} fit parameter or dispersion correction. The FITS BUNIT is absent."
+    - names: "{line}_VEL_ERR {line}_SIGMA_ERR"
+      type: native
+      domain: gas bin
+      action: Reference
+      requires: "{band}.gas_bin"
+      validity: Native gas grid
+      definition: "Reported nGIST fit error for {line}. Preserve missing BUNIT."
+      uncertainty: Native fit error
+    - names: GAS_E_BV_BD
+      type: ebv
+      domain: spatial bin
+      validity: Balmer decrement recipe
+      definition: Nebular colour excess with Hα/Hβ floored at 2.86. A nonfinite decrement becomes 2.86 where V_STARS2 is finite.
+    - names: GAS_E_BV_BD_ERR
+      type: ebv
+      domain: spatial bin
+      validity: Finite positive Balmer fluxes and finite nonnegative errors
+      definition: Nebular colour excess uncertainty.
+      uncertainty: First-order 1σ
+    - names: "{line}_FLUX_CORR"
+      type: flux
+      domain: spatial bin
+      validity: Own finite pixels
+      definition: "Dust-corrected {line} diagnostic flux. Detection is a separate test."
+    - names: "{line}_FLUX_ERR_CORR"
+      type: flux
+      domain: spatial bin
+      validity: Own finite pixels
+      definition: "Scaled {line} error and the E(B−V) contribution added in quadrature."
+      uncertainty: Propagated 1σ
+    - names: "{line}_FLUX_CORR_{region}"
+      type: flux
+      domain: spatial bin
+      action: View
+      target: "{line}_FLUX_CORR"
+      validity: Selection and own source support
+      definition: "Corrected {line} flux in {region}."
+    - names: "{line}_FLUX_ERR_CORR_{region}"
+      type: flux
+      domain: spatial bin
+      action: View
+      target: "{line}_FLUX_ERR_CORR"
+      validity: Selection and own error support
+      definition: "Corrected {line} flux uncertainty in {region}."
+      uncertainty: Propagated 1σ
+    - names: NII_BPT
+      type: class
+      domain: pixel
+      validity: Full NII diagram detections
+      definition: "−1 unknown, 0 unclassified, 1 HII, 2 composite, 3 AGN."
+    - names: SII_BPT
+      type: class
+      domain: pixel
+      validity: Full SII diagram detections
+      definition: "−1 unknown, 0 unclassified, 1 HII, 2 LINER, 3 Seyfert."
+    - names: HALPHA_LUMINOSITY_CORR
+      type: luminosity
+      domain: pixel
+      target: L_HA
+      requires: HA_SFR_INPUT
+      validity: Finite SFR proxy
+      definition: Hα luminosity including Balmer substitutions.
+    - names: HALPHA_SFR_CORR
+      type: sfr
+      domain: pixel
+      target: SFR_HA
+      requires: L_HA
+      validity: Finite Hα luminosity
+      definition: Hα-equivalent SFR per pixel with the archived IMF and coefficient.
+    - names: LOGSFR_SURFACE_DENSITY
+      type: log_density
+      domain: pixel
+      target: LOG_SIGMA_SFR
+      requires: SIGMA_SFR
+      validity: Preserve original log support
+      definition: Base-10 log of the inclination-adjusted SFR surface density.
+    - names: "LOGSFR_SURFACE_DENSITY_{log_density}"
+      type: log_density
+      domain: pixel
+      action: View
+      target: LOG_SIGMA_SFR
+      validity: Selection and original log support
+      definition: "Log surface density in {log_density}."
+    - names: "HALPHA_SFR_CORR_{density}"
+      type: density
+      domain: pixel
+      action: View
+      target: SIGMA_SFR
+      validity: Selection and linear surface-density support
+      definition: "Linear SFR surface density in {density}."
+    - names: "O_H_D16_{region} O_H_PG16_{region} O_H_N2S2_N06_{region} O_H_O3N2_M13_{region} O_H_N2_M13_{region} O_H_O3N2_PP04_{region} O_H_N2_PP04_{region}"
+      type: abundance
+      domain: spatial bin
+      validity: "Calibration-specific line detections and range"
+      definition: "Strong-line oxygen abundance in {region} using the named calibration."
+    - names: "O_H_{c20}_C20_{region}"
+      type: abundance
+      domain: spatial bin
+      validity: "Accepted C20 solution"
+      definition: "C20 calibration of {c20} in {region}."
+    - names: "O_H_{c20}_C20_{region}_ERR"
+      type: dex_error
+      domain: spatial bin
+      validity: "Finite C20 uncertainty"
+      definition: "Uncertainty for {c20} in {region}."
+      uncertainty: "Legacy C20 calibration and line error"
+    - names: "O_H_COMBINED_C20_{region}"
+      type: abundance
+      domain: spatial bin
+      validity: "At least one finite method with positive finite uncertainty"
+      definition: "C20 inverse-variance weighted oxygen abundance in {region}."
+    - names: "O_H_COMBINED_C20_{region}_ERR"
+      type: dex_error
+      domain: spatial bin
+      validity: "Finite combined uncertainty"
+      definition: "Combined C20 uncertainty in {region}."
+      uncertainty: "Formal variance plus weighted method scatter"
+    - names: "COMBINED_C20_METHOD"
+      type: class
+      domain: spatial bin
+      validity: "Finite combined result"
+      definition: "Dominant weight index. −1 none, 0 O3N2, 1 O3S2, 2 RS32, 3 R3, 4 N2, 5 S2. Several methods may contribute."
+    - names: "O_H_PYQZ_{region}"
+      type: abundance
+      domain: spatial bin
+      validity: "Own pyqz solution"
+      definition: "pyqz oxygen abundance in {region}."
+    - names: "O_H_PYQZ_{region}_ERR"
+      type: dex_error
+      domain: spatial bin
+      validity: "Finite pyqz contour extent"
+      definition: "pyqz oxygen abundance uncertainty in {region}."
+      uncertainty: "Maximum half-extent of the peak-normalised 0.61 KDE contour"
+    - names: "LOG_Q_PYQZ_{region}"
+      type: q
+      domain: spatial bin
+      validity: "Own pyqz solution"
+      definition: "pyqz log q in {region}."
+    - names: "LOG_Q_PYQZ_{region}_ERR"
+      type: dex_error
+      domain: spatial bin
+      validity: "Finite pyqz contour extent"
+      definition: "pyqz log q uncertainty in {region}."
+      uncertainty: "Maximum half-extent of the peak-normalised 0.61 KDE contour"
+    - names: "LOG_U_PYQZ_{region}"
+      type: u
+      domain: spatial bin
+      validity: "Own pyqz solution"
+      definition: "pyqz log U in {region}."
+    - names: "LOG_U_PYQZ_{region}_ERR"
+      type: dex_error
+      domain: spatial bin
+      validity: "Finite pyqz contour extent"
+      definition: "pyqz log U uncertainty in {region}."
+      uncertainty: "Maximum half-extent of the peak-normalised 0.61 KDE contour"
+    - names: "PYQZ_FLAG_{region}"
+      type: pyqz_flag
+      domain: spatial bin
+      validity: "Preserve failures"
+      definition: "Raw signed pyqz flag for {region}. Preserve package codes and −99 for unevaluated pixels."
+    - names: "PYQZ_RS_OFFGRID_{region}"
+      type: percent
+      domain: spatial bin
+      validity: "Evaluated pyqz draws"
+      definition: "Percentage of random draws outside the pyqz grid."
+    - names: "PYQZ_VALID_{region}"
+      type: state
+      domain: spatial bin
+      validity: "pyqz input gate"
+      definition: "Finite oxygen abundance and log q in {region}. 1 yes, 0 no, −99 outside gate."
+    - names: "O_H_NEBULABAYES_{region}"
+      type: abundance
+      domain: spatial bin
+      validity: "Finite marginal summary"
+      definition: "NebulaBayes posterior mean oxygen abundance in {region}."
+    - names: "O_H_NEBULABAYES_{region}_{interval}"
+      type: abundance
+      domain: spatial bin
+      validity: "Own finite bound"
+      definition: "NebulaBayes {interval} for oxygen abundance in {region}."
+      uncertainty: "Equal-tailed 68% interval endpoint"
+    - names: "O_H_NEBULABAYES_{region}_MODE"
+      type: abundance
+      domain: spatial bin
+      validity: "Finite marginal mode"
+      definition: "NebulaBayes sampled marginal mode of oxygen abundance in {region}."
+    - names: "LOG_U_NEBULABAYES_{region}"
+      type: u
+      domain: spatial bin
+      validity: "Finite marginal summary"
+      definition: "NebulaBayes posterior mean log U in {region}."
+    - names: "LOG_U_NEBULABAYES_{region}_{interval}"
+      type: u
+      domain: spatial bin
+      validity: "Own finite bound"
+      definition: "NebulaBayes {interval} for log U in {region}."
+      uncertainty: "Equal-tailed 68% interval endpoint"
+    - names: "LOG_U_NEBULABAYES_{region}_MODE"
+      type: u
+      domain: spatial bin
+      validity: "Finite marginal mode"
+      definition: "NebulaBayes sampled marginal mode of log U in {region}."
+    - names: "LOG_PK_NEBULABAYES_{region}"
+      type: pressure
+      domain: spatial bin
+      validity: "Finite marginal summary"
+      definition: "NebulaBayes posterior mean log(P/k) in {region}."
+    - names: "LOG_PK_NEBULABAYES_{region}_{interval}"
+      type: pressure
+      domain: spatial bin
+      validity: "Own finite bound"
+      definition: "NebulaBayes {interval} for log(P/k) in {region}."
+      uncertainty: "Equal-tailed 68% interval endpoint"
+    - names: "LOG_PK_NEBULABAYES_{region}_MODE"
+      type: pressure
+      domain: spatial bin
+      validity: "Finite marginal mode"
+      definition: "NebulaBayes sampled marginal mode of log(P/k) in {region}."
+    - names: "NB_CHI2_RED_{region}"
+      type: statistic
+      domain: spatial bin
+      validity: "Successful evaluation"
+      definition: "NebulaBayes package χ² at the separate marginal modes, excluding the grid error term."
+    - names: "NB_NLOCALMAX_{region}"
+      type: state
+      domain: spatial bin
+      validity: "Evaluated marginals"
+      definition: "Maximum local peak count among the NebulaBayes marginals."
+    - names: "NB_FLAG_{region}"
+      type: state
+      domain: spatial bin
+      validity: "Preserve failures"
+      definition: "NebulaBayes bits 1, 2 and 4 flag O/H, log U and log(P/k) grid edges, 8 open interval, 16 exception."
+    - names: "NB_OH_RELIABLE_{region} NB_LOGU_RELIABLE_{region} NB_LOGPK_RELIABLE_{region}"
+      type: state
+      domain: spatial bin
+      validity: "NebulaBayes input gate"
+      definition: "Finite mean and 68% interval with the corresponding edge bit clear. 1 yes, 0 no, −99 outside gate."
+    - names: "NB_VALID_{region}"
+      type: state
+      domain: spatial bin
+      validity: "NebulaBayes input gate"
+      definition: "Finite NebulaBayes means and sampled modes. Individual parameters have separate reliability flags."
+    - names: "O_H_JY22_{region}"
+      type: abundance
+      domain: spatial bin
+      validity: "Finite marginal summary"
+      definition: "JY22 posterior mean post-depletion oxygen abundance in {region}."
+    - names: "O_H_JY22_{region}_{percentile}"
+      type: abundance
+      domain: spatial bin
+      validity: "Own finite percentile"
+      definition: "JY22 percentile {percentile} for post-depletion oxygen abundance in {region}."
+      uncertainty: "Equal-tailed 68% interval endpoint"
+    - names: "O_H_JY22_PREDEP_{region}"
+      type: abundance
+      domain: spatial bin
+      validity: "Finite marginal summary"
+      definition: "JY22 posterior mean native pre-depletion oxygen abundance in {region}."
+    - names: "O_H_JY22_PREDEP_{region}_{percentile}"
+      type: abundance
+      domain: spatial bin
+      validity: "Own finite percentile"
+      definition: "JY22 percentile {percentile} for native pre-depletion oxygen abundance in {region}."
+      uncertainty: "Equal-tailed 68% interval endpoint"
+    - names: "LOG_U_JY22_{region}"
+      type: u
+      domain: spatial bin
+      validity: "Finite marginal summary"
+      definition: "JY22 posterior mean log U in {region}."
+    - names: "LOG_U_JY22_{region}_{percentile}"
+      type: u
+      domain: spatial bin
+      validity: "Own finite percentile"
+      definition: "JY22 percentile {percentile} for log U in {region}."
+      uncertainty: "Equal-tailed 68% interval endpoint"
+    - names: "JY22_CHI2_MIN_{region}"
+      type: statistic
+      domain: spatial bin
+      validity: "Finite best fit"
+      definition: "JY22 minimum χ²."
+    - names: "JY22_RESID_N2_{region} JY22_RESID_S2_{region} JY22_RESID_R3_{region}"
+      type: residual
+      domain: spatial bin
+      validity: "Finite best fit"
+      definition: "Observed minus model log ratio at the JY22 best fit."
+    - names: "JY22_RESID_NORM_{region}"
+      type: residual
+      domain: spatial bin
+      validity: "All three residuals"
+      definition: "Euclidean norm of the three JY22 log residuals."
+    - names: "JY22_FLAG_{region}"
+      type: state
+      domain: spatial bin
+      validity: "Preserve failures"
+      definition: "JY22 bits 1 and 2 flag O/H and log U edges, 4 invalid posterior, 8 invalid covariance, 16 exception, 32 χ² above 25."
+    - names: "JY22_FIT_OK_{region}"
+      type: state
+      domain: spatial bin
+      validity: "JY22 input gate"
+      definition: "Valid JY22 solution passing the empirical χ² ≤ 25 cut."
+    - names: "JY22_VALID_{region}"
+      type: state
+      domain: spatial bin
+      validity: "JY22 input gate"
+      definition: "Finite JY22 summaries and residuals, including poor fits."
+    - names: "NE_SII"
+      type: electron
+      domain: spatial bin
+      validity: "Valid [S II] doublet and solver result or floor"
+      definition: "[S II] electron density evaluated at 10000 K with a floor of 20 cm⁻³."
+    - names: "NE_SII_ALL"
+      type: electron
+      domain: spatial bin
+      validity: "Finite V_STARS2"
+      definition: "[S II] density with missing values filled at 20 cm⁻³ where V_STARS2 is finite."
+    - names: "NE_SII_ERR"
+      type: electron
+      domain: spatial bin
+      validity: "Finite propagated uncertainty"
+      definition: "[S II] electron density uncertainty, zero where fixed at 20."
+      uncertainty: "Legacy perturbed ratio"
+    - names: "TE_NII_{region}"
+      type: temperature
+      domain: spatial bin
+      validity: "Own temperature solution"
+      definition: "[N II] electron temperature in {region}."
+    - names: "TE_SIII_BR24_{region}"
+      type: temperature
+      domain: spatial bin
+      validity: "Own temperature solution"
+      definition: "BR24 [S III] temperature using 6312/(9069+9532) with 9532 estimated as 2.5 times 9069 in {region}."
+    - names: "TE_OIII_BR24_{region}"
+      type: temperature
+      domain: spatial bin
+      validity: "Own temperature solution"
+      definition: "BR24 inferred [O III] temperature in {region}."
+    - names: "TE_OIII_NII_CHAIN_{region}"
+      type: temperature
+      domain: spatial bin
+      validity: "Own temperature solution"
+      definition: "[O III] temperature inferred through the [N II] chain in {region}."
+    - names: "TE_NII_{region}_ERR TE_SIII_BR24_{region}_ERR TE_OIII_BR24_{region}_ERR TE_OIII_NII_CHAIN_{region}_ERR"
+      type: temperature
+      domain: spatial bin
+      validity: "Own finite uncertainty"
+      definition: "Uncertainty on the corresponding temperature."
+      uncertainty: "Legacy propagated temperature error"
+    - names: "O_PLUS_BR24_{region} O_PLUS_NII_OII7325_{region}"
+      type: ionic
+      domain: spatial bin
+      validity: "Own ionic solution"
+      definition: "Linear O+/H+ in {region} from the named temperature chain."
+    - names: "O_PLUS_BR24_{region}_ERR O_PLUS_NII_OII7325_{region}_ERR"
+      type: ionic
+      domain: spatial bin
+      validity: "Own finite uncertainty"
+      definition: "Linear O+/H+ uncertainty in {region}."
+      uncertainty: "Legacy propagated ionic error"
+    - names: "O_DPLUS_BR24_{region} O_DPLUS_NII_OII7325_{region}"
+      type: ionic
+      domain: spatial bin
+      validity: "Own ionic solution"
+      definition: "Linear O++/H+ in {region} from the named temperature chain."
+    - names: "O_DPLUS_BR24_{region}_ERR O_DPLUS_NII_OII7325_{region}_ERR"
+      type: ionic
+      domain: spatial bin
+      validity: "Own finite uncertainty"
+      definition: "Linear O++/H+ uncertainty in {region}."
+      uncertainty: "Legacy propagated ionic error"
+    - names: "O_H_BR24_DIRECT_{region} O_H_NII_OII7325_{region} O_H_NII_K25_{region}"
+      type: abundance
+      domain: spatial bin
+      validity: "Own finite abundance solution"
+      definition: "Oxygen abundance from the indicated temperature method in {region}."
+    - names: "O_H_BR24_DIRECT_{region}_ERR O_H_NII_OII7325_{region}_ERR O_H_NII_K25_{region}_ERR"
+      type: dex_error
+      domain: spatial bin
+      validity: "Own finite uncertainty"
+      definition: "Uncertainty for the corresponding oxygen abundance."
+      uncertainty: "Legacy propagated abundance error"
+    - names: "NE_SII_FIXED20"
+      type: binary
+      domain: spatial bin
+      validity: "All pixels"
+      definition: "Density fixed at the adopted floor of 20 cm⁻³."
+    - names: "NE_SII_EXACT_HIDEN"
+      type: binary
+      domain: spatial bin
+      validity: "All pixels"
+      definition: "Exact PyNeb high-density fallback used."
+    - names: "BR24_DIRECT_VALID_{region} NII_OII7325_VALID_{region} NII_K25_VALID_{region}"
+      type: binary
+      domain: spatial bin
+      validity: "Method input selection"
+      definition: "Input gate for the indicated method in {region}. The abundance may still be unavailable."

@@ -1,0 +1,147 @@
+source,original_name,dtype,quality_expression
+SFR+Z.py:1189,spatial_keep_mask,bool,KEEP
+SFR+Z.py:2133,upper_mask,bool,(PG16_UPPER | (PG16_LOG_INF == 1))
+SFR+Z.py:2141,lower_mask,bool,(PG16_LOWER | (PG16_LOG_INF == -1))
+SFR+Z.py:2204,n2s2_n06_good_mask,bool,N2S2_N06_INPUT_OK
+SFR+Z.py:2229,o3n2_m13_good_mask,bool,O3N2_M13_INPUT_OK
+SFR+Z.py:2251,n2_m13_good_mask,bool,N2_M13_INPUT_OK
+SFR+Z.py:2276,o3n2_pp04_good_mask,bool,O3N2_PP04_INPUT_OK
+SFR+Z.py:2300,n2_pp04_good_mask,bool,N2_PP04_INPUT_OK
+SFR+Z.py:2397,o3n2_c20_good_mask,bool,O_H_O3N2_C20_VALID
+SFR+Z.py:2493,o3s2_c20_good_mask,bool,O_H_O3S2_C20_VALID
+SFR+Z.py:2586,rs32_c20_good_mask,bool,O_H_RS32_C20_VALID
+SFR+Z.py:2668,r3_c20_good_mask,bool,O_H_R3_C20_VALID
+SFR+Z.py:2757,n2_c20_good_mask,bool,O_H_N2_C20_VALID
+SFR+Z.py:2860,s2_c20_good_mask,bool,O_H_S2_C20_VALID
+SFR+Z.py:2954,combined_c20_good_mask,bool,O_H_COMBINED_C20_VALID
+SFR+Z.py:2989,Balmer_detected,bool,BALMER
+SFR+Z.py:2990,Balmer_not_detected,bool,~BALMER
+SFR+Z.py:3120,HB4861_QC_good,bool,HB4861_GOOD
+SFR+Z.py:3121,HB4861_QC_bad,bool,HB4861_BAD
+SFR+Z.py:3122,HA6562_QC_good,bool,HA6562_GOOD
+SFR+Z.py:3123,HA6562_QC_bad,bool,HA6562_BAD
+SFR+Z.py:3124,OIII5006_QC_good,bool,OIII5006_GOOD
+SFR+Z.py:3125,OIII5006_QC_bad,bool,OIII5006_BAD
+SFR+Z.py:3126,NII6583_QC_good,bool,NII6583_GOOD
+SFR+Z.py:3127,NII6583_QC_bad,bool,NII6583_BAD
+SFR+Z.py:3128,SII6716_QC_good,bool,SII6716_GOOD
+SFR+Z.py:3129,SII6716_QC_bad,bool,SII6716_BAD
+SFR+Z.py:3130,SII6730_QC_good,bool,SII6730_GOOD
+SFR+Z.py:3131,SII6730_QC_bad,bool,SII6730_BAD
+SFR+Z.py:3181,mask_N2_AGN,bool,(NII_BPT_CENTRE == 3)
+SFR+Z.py:3181,mask_N2_Comp,bool,(NII_BPT_CENTRE == 2)
+SFR+Z.py:3181,mask_N2_HII,bool,(NII_BPT_CENTRE == 1)
+SFR+Z.py:3182,mask_S2_HII,bool,(SII_BPT_CENTRE == 1)
+SFR+Z.py:3182,mask_S2_LINER,bool,(SII_BPT_CENTRE == 2)
+SFR+Z.py:3182,mask_S2_Seyfert,bool,(SII_BPT_CENTRE == 3)
+SFR+Z.py:3185,mask_N2_SF,bool,((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2))
+SFR+Z.py:3186,mask_N2_nonSF,bool,(NII_BPT_CENTRE == 3)
+SFR+Z.py:3188,mask_S2_SF,bool,(SII_BPT_CENTRE == 1)
+SFR+Z.py:3189,mask_S2_nonSF,bool,(SII_BPT_CENTRE > 1)
+SFR+Z.py:3233,mask_N2_left_AGN,bool,(NII_BPT_LEFT == 3)
+SFR+Z.py:3233,mask_N2_left_Comp,bool,(NII_BPT_LEFT == 2)
+SFR+Z.py:3233,mask_N2_left_HII,bool,(NII_BPT_LEFT == 1)
+SFR+Z.py:3234,mask_N2_right_AGN,bool,(NII_BPT_RIGHT == 3)
+SFR+Z.py:3234,mask_N2_right_Comp,bool,(NII_BPT_RIGHT == 2)
+SFR+Z.py:3234,mask_N2_right_HII,bool,(NII_BPT_RIGHT == 1)
+SFR+Z.py:3235,mask_N2_down_AGN,bool,(NII_BPT_DOWN == 3)
+SFR+Z.py:3235,mask_N2_down_Comp,bool,(NII_BPT_DOWN == 2)
+SFR+Z.py:3235,mask_N2_down_HII,bool,(NII_BPT_DOWN == 1)
+SFR+Z.py:3236,mask_N2_up_AGN,bool,(NII_BPT_UP == 3)
+SFR+Z.py:3236,mask_N2_up_Comp,bool,(NII_BPT_UP == 2)
+SFR+Z.py:3236,mask_N2_up_HII,bool,(NII_BPT_UP == 1)
+SFR+Z.py:3237,mask_S2_left_HII,bool,(SII_BPT_LEFT == 1)
+SFR+Z.py:3237,mask_S2_left_LINER,bool,(SII_BPT_LEFT == 2)
+SFR+Z.py:3237,mask_S2_left_Seyfert,bool,(SII_BPT_LEFT == 3)
+SFR+Z.py:3238,mask_S2_right_HII,bool,(SII_BPT_RIGHT == 1)
+SFR+Z.py:3238,mask_S2_right_LINER,bool,(SII_BPT_RIGHT == 2)
+SFR+Z.py:3238,mask_S2_right_Seyfert,bool,(SII_BPT_RIGHT == 3)
+SFR+Z.py:3239,mask_S2_down_HII,bool,(SII_BPT_DOWN == 1)
+SFR+Z.py:3239,mask_S2_down_LINER,bool,(SII_BPT_DOWN == 2)
+SFR+Z.py:3239,mask_S2_down_Seyfert,bool,(SII_BPT_DOWN == 3)
+SFR+Z.py:3240,mask_S2_up_HII,bool,(SII_BPT_UP == 1)
+SFR+Z.py:3240,mask_S2_up_LINER,bool,(SII_BPT_UP == 2)
+SFR+Z.py:3240,mask_S2_up_Seyfert,bool,(SII_BPT_UP == 3)
+SFR+Z.py:3243,mask_classified1_N2_HII_Comp,bool,NII_BPT_PAIR
+SFR+Z.py:3247,mask_classified1_N2_AGN,bool,(NII_BPT_STABLE == 3)
+SFR+Z.py:3249,mask_classified1_S2_HII,bool,(SII_BPT_STABLE == 1)
+SFR+Z.py:3251,mask_classified1_S2_LINER,bool,(SII_BPT_STABLE == 2)
+SFR+Z.py:3253,mask_classified1_S2_Seyfert,bool,(SII_BPT_STABLE == 3)
+SFR+Z.py:3257,mask_N2_classified1,bool,(NII_BPT_PAIR | (NII_BPT_STABLE == 3))
+SFR+Z.py:3258,mask_N2_unclassified1,bool,~(NII_BPT_PAIR | (NII_BPT_STABLE == 3))
+SFR+Z.py:3260,mask_S2_classified1,bool,(SII_BPT_STABLE > 0)
+SFR+Z.py:3261,mask_S2_unclassified1,bool,~(SII_BPT_STABLE > 0)
+SFR+Z.py:3265,mask_classified2_N2_HII,bool,(NII_BPT_PAIR & (NII_BPT_CENTRE == 1))
+SFR+Z.py:3266,mask_classified2_N2_Comp_AGN,bool,((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3))
+SFR+Z.py:3269,mask_classified2_N2,bool,((NII_BPT_PAIR & (NII_BPT_CENTRE == 1)) | ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3)))
+SFR+Z.py:3270,mask_unclassified2_N2,bool,~((NII_BPT_PAIR & (NII_BPT_CENTRE == 1)) | ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3)))
+SFR+Z.py:3271,mask_classified2_N2_SF,bool,(NII_BPT_PAIR & (NII_BPT_CENTRE == 1))
+SFR+Z.py:3272,mask_classified2_N2_nonSF,bool,((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3))
+SFR+Z.py:3275,mask_classified2_S2_HII,bool,(SII_BPT_STABLE == 1)
+SFR+Z.py:3276,mask_classified2_S2_LINER_Seyfert,bool,(SII_BPT_STABLE > 1)
+SFR+Z.py:3279,mask_classified2_S2,bool,((SII_BPT_STABLE == 1) | (SII_BPT_STABLE > 1))
+SFR+Z.py:3280,mask_unclassified2_S2,bool,~((SII_BPT_STABLE == 1) | (SII_BPT_STABLE > 1))
+SFR+Z.py:3281,mask_classified2_S2_SF,bool,(SII_BPT_STABLE == 1)
+SFR+Z.py:3282,mask_classified2_S2_nonSF,bool,(SII_BPT_STABLE > 1)
+SFR+Z.py:3289,HA_detected,bool,HA6562_GOOD
+SFR+Z.py:3291,HA_not_detected,bool,HA6562_BAD
+SFR+Z.py:3294,HA_detected_HB_detected,bool,BALMER
+SFR+Z.py:3296,HA_detected_HB_not_detected,bool,(HA6562_GOOD & HB4861_BAD)
+SFR+Z.py:3299,HA_detected_HB_detected_NII_detected,bool,(BALMER & NII6583_GOOD)
+SFR+Z.py:3301,HA_detected_HB_detected_NII_not_detected,bool,(BALMER & NII6583_BAD)
+SFR+Z.py:3304,HA_detected_HB_detected_NII_detected_OIII_detected,bool,((BALMER & NII6583_GOOD) & OIII5006_GOOD)
+SFR+Z.py:3309,HA_detected_HB_detected_NII_detected_OIII_not_detected,bool,((BALMER & NII6583_GOOD) & OIII5006_BAD)
+SFR+Z.py:3315,HA_detected_HB_detected_NII_not_detected_OIII_detected,bool,((BALMER & NII6583_BAD) & OIII5006_GOOD)
+SFR+Z.py:3320,HA_detected_HB_detected_NII_not_detected_OIII_not_detected,bool,((BALMER & NII6583_BAD) & OIII5006_BAD)
+SFR+Z.py:3332,mask_SF_N2,bool,((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & ((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2)))
+SFR+Z.py:3337,mask_nonSF_N2,bool,((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & (NII_BPT_CENTRE == 3))
+SFR+Z.py:3342,mask_unclassified1_N2_final,bool,(BPT_CASES & ~(NII_BPT_PAIR | (NII_BPT_STABLE == 3)))
+SFR+Z.py:3349,mask_SF_N2_class2,bool,(BPT_CASES & (NII_BPT_PAIR & (NII_BPT_CENTRE == 1)))
+SFR+Z.py:3354,mask_nonSF_N2_class2,bool,(BPT_CASES & ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3)))
+SFR+Z.py:3359,mask_unclassified2_N2_final,bool,(BPT_CASES & ~((NII_BPT_PAIR & (NII_BPT_CENTRE == 1)) | ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3))))
+SFR+Z.py:3369,mask_classified1_N2,bool,((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & (((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2)) | (NII_BPT_CENTRE == 3)))
+SFR+Z.py:3386,HA_detected_HB_detected_SII_detected,bool,(BALMER & (SII6716_GOOD & SII6730_GOOD))
+SFR+Z.py:3388,HA_detected_HB_detected_SII_not_detected,bool,(BALMER & ~(SII6716_GOOD & SII6730_GOOD))
+SFR+Z.py:3391,HA_detected_HB_detected_SII_detected_OIII_detected,bool,((BALMER & (SII6716_GOOD & SII6730_GOOD)) & OIII5006_GOOD)
+SFR+Z.py:3396,HA_detected_HB_detected_SII_detected_OIII_not_detected,bool,((BALMER & (SII6716_GOOD & SII6730_GOOD)) & OIII5006_BAD)
+SFR+Z.py:3402,HA_detected_HB_detected_SII_not_detected_OIII_detected,bool,((BALMER & ~(SII6716_GOOD & SII6730_GOOD)) & OIII5006_GOOD)
+SFR+Z.py:3407,HA_detected_HB_detected_SII_not_detected_OIII_not_detected,bool,((BALMER & ~(SII6716_GOOD & SII6730_GOOD)) & OIII5006_BAD)
+SFR+Z.py:3415,mask_SF_S2,bool,(((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & (SII_BPT_CENTRE == 1))
+SFR+Z.py:3420,mask_nonSF_S2,bool,(((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & (SII_BPT_CENTRE > 1))
+SFR+Z.py:3425,mask_unclassified1_S2_final,bool,((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & ~(SII_BPT_STABLE > 0))
+SFR+Z.py:3432,mask_SF_S2_class2,bool,((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE == 1))
+SFR+Z.py:3437,mask_nonSF_S2_class2,bool,((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 1))
+SFR+Z.py:3442,mask_unclassified2_S2_final,bool,((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & ~((SII_BPT_STABLE == 1) | (SII_BPT_STABLE > 1)))
+SFR+Z.py:3452,mask_classified1_S2,bool,(((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & ((SII_BPT_CENTRE == 1) | (SII_BPT_CENTRE > 1)))
+SFR+Z.py:3461,mask_SF_both,bool,(((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & ((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2))) & (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & (SII_BPT_CENTRE == 1)))
+SFR+Z.py:3463,mask_nonSF_both,bool,((((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & (((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2)) | (NII_BPT_CENTRE == 3))) & (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & ((SII_BPT_CENTRE == 1) | (SII_BPT_CENTRE > 1)))) & ~(((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & ((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2))) & (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & (SII_BPT_CENTRE == 1))))
+SFR+Z.py:3465,mask_unclassified1_both,bool,(BALMER & ~(((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & (((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2)) | (NII_BPT_CENTRE == 3))) & (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & ((SII_BPT_CENTRE == 1) | (SII_BPT_CENTRE > 1)))))
+SFR+Z.py:3467,mask_classified1_both,bool,(((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & (((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2)) | (NII_BPT_CENTRE == 3))) & (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & ((SII_BPT_CENTRE == 1) | (SII_BPT_CENTRE > 1))))
+SFR+Z.py:3472,mask_SF_either,bool,(((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & ((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2))) | (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & (SII_BPT_CENTRE == 1)))
+SFR+Z.py:3474,mask_nonSF_either,bool,((((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & (((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2)) | (NII_BPT_CENTRE == 3))) | (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & ((SII_BPT_CENTRE == 1) | (SII_BPT_CENTRE > 1)))) & ~(((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & ((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2))) | (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & (SII_BPT_CENTRE == 1))))
+SFR+Z.py:3476,mask_unclassified1_either,bool,(BALMER & ~(((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & (((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2)) | (NII_BPT_CENTRE == 3))) | (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & ((SII_BPT_CENTRE == 1) | (SII_BPT_CENTRE > 1)))))
+SFR+Z.py:3478,mask_classified1_either,bool,(((BPT_CASES & (NII_BPT_PAIR | (NII_BPT_STABLE == 3))) & (((NII_BPT_CENTRE == 1) | (NII_BPT_CENTRE == 2)) | (NII_BPT_CENTRE == 3))) | (((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE > 0)) & ((SII_BPT_CENTRE == 1) | (SII_BPT_CENTRE > 1))))
+SFR+Z.py:3483,mask_SF_both_class2,bool,((BPT_CASES & (NII_BPT_PAIR & (NII_BPT_CENTRE == 1))) & ((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE == 1)))
+SFR+Z.py:3485,mask_nonSF_both_class2,bool,((((NII_BPT_PAIR & (NII_BPT_CENTRE == 1)) | ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3))) & ((SII_BPT_STABLE == 1) | (SII_BPT_STABLE > 1))) & ~((BPT_CASES & (NII_BPT_PAIR & (NII_BPT_CENTRE == 1))) & ((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE == 1))))
+SFR+Z.py:3487,mask_unclassified2_both,bool,(BALMER & ~(((NII_BPT_PAIR & (NII_BPT_CENTRE == 1)) | ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3))) & ((SII_BPT_STABLE == 1) | (SII_BPT_STABLE > 1))))
+SFR+Z.py:3489,mask_classified2_both,bool,(((NII_BPT_PAIR & (NII_BPT_CENTRE == 1)) | ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3))) & ((SII_BPT_STABLE == 1) | (SII_BPT_STABLE > 1)))
+SFR+Z.py:3494,mask_SF_either_class2,bool,((BPT_CASES & (NII_BPT_PAIR & (NII_BPT_CENTRE == 1))) | ((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE == 1)))
+SFR+Z.py:3496,mask_nonSF_either_class2,bool,((((NII_BPT_PAIR & (NII_BPT_CENTRE == 1)) | ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3))) | ((SII_BPT_STABLE == 1) | (SII_BPT_STABLE > 1))) & ~((BPT_CASES & (NII_BPT_PAIR & (NII_BPT_CENTRE == 1))) | ((BALMER & (OIII5006_GOOD | OIII5006_BAD)) & (SII_BPT_STABLE == 1))))
+SFR+Z.py:3498,mask_unclassified2_either,bool,(BALMER & ~(((NII_BPT_PAIR & (NII_BPT_CENTRE == 1)) | ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3))) | ((SII_BPT_STABLE == 1) | (SII_BPT_STABLE > 1))))
+SFR+Z.py:3500,mask_classified2_either,bool,(((NII_BPT_PAIR & (NII_BPT_CENTRE == 1)) | ((NII_BPT_PAIR & (NII_BPT_CENTRE == 2)) | (NII_BPT_STABLE == 3))) | ((SII_BPT_STABLE == 1) | (SII_BPT_STABLE > 1)))
+SFR+Z.py:3512,mask_NII_BPT_valid,bool,(NII_BPT >= 0)
+SFR+Z.py:3518,mask_NII_BPT_HII,bool,(NII_BPT == 1)
+SFR+Z.py:3523,mask_NII_BPT_Comp,bool,(NII_BPT == 2)
+SFR+Z.py:3528,mask_NII_BPT_AGN,bool,(NII_BPT == 3)
+SFR+Z.py:3537,mask_SII_BPT_valid,bool,(SII_BPT >= 0)
+SFR+Z.py:3543,mask_SII_BPT_HII,bool,(SII_BPT == 1)
+SFR+Z.py:3548,mask_SII_BPT_LINER,bool,(SII_BPT == 2)
+SFR+Z.py:3553,mask_SII_BPT_Seyfert,bool,(SII_BPT == 3)
+SFR+Z.py:3695,mask_SF,bool,SF
+SFR+Z.py:3695,mask_nonSF,bool,NONSF
+SFR+Z.py:3695,mask_unclassified1,bool,UNCLASSIFIED1
+SFR+Z.py:3695,mask_upper,bool,UPPER
+SFR+Z.py:3699,mask_HII,bool,HII
+SFR+Z.py:3699,mask_nonHII,bool,NONHII
+SFR+Z.py:3699,mask_unclassified2,bool,UNCLASSIFIED2
+SFR+Z.py:3699,mask_upper_HII,bool,UPPER

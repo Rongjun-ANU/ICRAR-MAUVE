@@ -1,0 +1,134 @@
+# Full-precision ECSV detail tables. Keep the D10-1 parent schema and display intact.
+profile: D10-1
+tables_version: 1
+keys:
+  lines: [spectrum_id, line]
+  results: [result_id, quantity]
+line_columns:
+  str: [spectrum_id, aperture_id, line, flux_sha256, error_sha256, state, error_state, correction_state]
+  int64: [n_flux, n_error, n_both, n_bin, n_error_bin]
+  float64: [wavelength, raw, raw_error, corrected, corrected_error, k_lambda, ebv, ebv_error]
+result_columns:
+  str: [result_id, aperture_id, method_id, recipe_id, spectrum_id, input, quantity, unit, scale,
+        state, uncertainty, error_unit, error_state]
+  float64: [value, error, lower, upper]
+  int32: [code]
+correction_states: [ready, empty, invalid_raw, invalid_balmer, invalid_corrected, uncorrected]
+missing_states: [missing, empty, invalid_raw, invalid_corrected, invalid_balmer, uncorrected, no_flux, no_error,
+                 no_solution, out_of_range, off_grid, solver_failure, not_evaluated, zero_rate]
+# In addition to the two Balmer lines. Combined-C20 uses available constituent methods.
+strong_lines:
+  D16: [NII6583, SII6716, SII6730]
+  PG16: [NII6583, OIII5006, SII6716, SII6730]
+  N2S2-N06: [NII6583, SII6716, SII6730]
+  O3N2-M13: [NII6583, OIII5006]
+  N2-M13: [NII6583]
+  O3N2-PP04: [NII6583, OIII5006]
+  N2-PP04: [NII6583]
+  O3N2-C20: [NII6583, OIII5006]
+  O3S2-C20: [OIII5006, SII6716, SII6730]
+  RS32-C20: [OIII5006, SII6716, SII6730]
+  R3-C20: [OIII5006]
+  N2-C20: [NII6583]
+  S2-C20: [SII6716, SII6730]
+# Each suffix is relative to the main quantity in the D10-1 index.
+uncertainties:
+  none: []
+  contour_061: [_err]
+  ci68: [_ci68_low, _ci68_high]
+  p16_p84: [_16, _84]
+  c20: [_err]
+  combined_c20: [_err]
+  pyneb: [_err]
+  k25: [_err]
+# Quantity definitions give the physical unit, scale and uncertainty convention.
+methods:
+  - ids: [mass_proxy]
+    input: map
+    fields:
+      log_mstar: [M_sun, log10, none]
+  - ids: [stellar]
+    input: map
+    fields:
+      log_mstar: [M_sun, log10, none]
+      log_l_r: [L_sun_R, log10, none]
+      magnitude_r: [mag, AB, none]
+      magnitude_r_uncorrected: [mag, AB, none]
+      ml_r: [M_sun/L_sun_R, linear, none]
+  - ids: [halpha]
+    input: map
+    fields:
+      luminosity: [erg/s, linear, none]
+      sfr: [M_sun/yr, linear, none]
+      log_sfr: [M_sun/yr, log10, none]
+  - ids: [D16, PG16, N2S2-N06, O3N2-M13, N2-M13, O3N2-PP04, N2-PP04]
+    input: corrected
+    fields:
+      o_h: [O/H, 12+log10, none]
+  - ids: [O3N2-C20, O3S2-C20, RS32-C20, R3-C20, N2-C20, S2-C20]
+    input: corrected
+    fields:
+      o_h: [O/H, 12+log10, c20]
+  - ids: [Combined-C20]
+    input: corrected
+    fields:
+      o_h: [O/H, 12+log10, combined_c20]
+      n_methods: [count, integer, none]
+      dominant: ['1', index, none]
+  - ids: [NE_SII]
+    input: raw
+    fields:
+      ne_sii: [cm-3, linear, pyneb]
+      fixed20: ['1', boolean, none]
+      exact_high_density: ['1', boolean, none]
+  - ids: [TE_NII]
+    input: raw+corrected
+    fields:
+      te_nii: [K, linear, pyneb]
+  - ids: [NII_OII7325, BR24_DIRECT]
+    input: raw+corrected
+    fields:
+      o_h: [O/H, 12+log10, pyneb]
+  - ids: [NII_K25]
+    input: raw+corrected
+    fields:
+      o_h: [O/H, 12+log10, k25]
+  - ids: [pyqz]
+    input: corrected
+    fields:
+      o_h: [O/H, 12+log10, contour_061]
+      log_q: [cm/s, log10, contour_061]
+      log_u: ['1', log10, contour_061]
+      rs_offgrid: ['%', linear, none]
+      flag: ['1', digits, none]
+      valid: ['1', boolean, none]
+  - ids: [nebulabayes]
+    input: corrected
+    fields:
+      o_h: [O/H, 12+log10, ci68]
+      log_u: ['1', log10, ci68]
+      log_pk: [K cm-3, log10, ci68]
+      o_h_mode: [O/H, 12+log10, none]
+      log_u_mode: ['1', log10, none]
+      log_pk_mode: [K cm-3, log10, none]
+      chi2_red: ['1', linear, none]
+      n_localmax: [count, integer, none]
+      o_h_reliable: ['1', boolean, none]
+      log_u_reliable: ['1', boolean, none]
+      log_pk_reliable: ['1', boolean, none]
+      flag: ['1', bits, none]
+      valid: ['1', boolean, none]
+  - ids: [jy22]
+    input: raw
+    fields:
+      o_h: [O/H, 12+log10, p16_p84]
+      o_h_pre: [O/H, 12+log10, p16_p84]
+      log_u: ['1', log10, p16_p84]
+      chi2_min: ['1', linear, none]
+      resid_n2: [dex, difference, none]
+      resid_s2: [dex, difference, none]
+      resid_r3: [dex, difference, none]
+      resid_norm: [dex, norm, none]
+      fit_ok: ['1', boolean, none]
+      flag: ['1', bits, none]
+      valid: ['1', boolean, none]

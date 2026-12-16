@@ -15,6 +15,17 @@ dist/
 .DS_Store
 .env
 .env.*
+/.local/
+/local.yaml
+/local.toml
+*.local.yaml
+*.local.toml
+*.local.json
+*.part.*
+*.previous.*
+cache/
+.cache/
+.ipynb_checkpoints/
 
 # Keep observations, products and private comparisons outside source control.
 *.fits
@@ -28,3 +39,10 @@ dist/
 /logs/
 /qc/
 /private/
+/work/
+/ngist/
+/cubes/
+/references/
+/reports/
+/v3tk_v7.6.8*/
+*_logs/
