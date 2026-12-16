@@ -6,12 +6,27 @@ SIGMAnGO is a Python pipeline in development for producing value-added maps and
 integrated measurements of stellar mass, star formation, dust attenuation
 and ionised gas properties from MAUVE-MUSE observations.
 
+## Building SIGMAnGO for v0.1
+
+The current priority is to define what SIGMAnGO derives from nGIST
+and how users find and interpret each result in a FITS file. Start with
+the [native FITS review](docs/native-fits.md) and
+[calculation guide](docs/calculations.md). The first proposed release
+is a software release on GitHub. The frozen local candidate provides
+a comparison point while the native format is under review.
+
 For the **local 0.1.0rc1 candidate**, start with the
 [clean installation and synthetic EW example](docs/installation.md).
 The [worked recipes](docs/recipes.md) cover private builds, integrated
 spectra and regional export. See [recovery](docs/troubleshooting.md)
 and [compatibility](CHANGELOG.md) before using a saved build.
 The remaining development workflows use the full checkout.
+
+## Using SIGMAnGO for MAUVE-MUSE
+
+The sections below describe project workflows and validation evidence.
+We will revisit CANFAR deployment and prepare reusable usage examples
+after the first software release attempt.
 
 See [local operations](docs/operations.md) for original nGIST retrieval,
 verified private backups and single regional exports. The offline
