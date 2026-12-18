@@ -13,7 +13,7 @@ from sigmango.io.provenance import digest, fingerprint
 from sigmango.models import pyqz, nebulabayes, jy22
 from sigmango.models.gas import _number
 from sigmango.models.inputs import BinSpectra, LINE_NAMES
-from sigmango.nebular.extinction import correct_lines
+from sigmango.nebular.extinction import correct_resolved_lines
 from sigmango.nebular.lines import spatial_bins, spatial_keep, read_gas
 from sigmango.regions import select_regions
 from sigmango.surveys.mauve import Run
@@ -45,7 +45,7 @@ def native(work, d, blocks, extras, alias):
     bins, grid = spatial_bins(paths["spatial_binning"])
     keep = spatial_keep(paths["mask"], bins, grid)
     data = read_gas(paths["gas_bin"], config, bins, grid, keep)
-    corrected = correct_lines({k: data.raw[k] for k in LINE_NAMES}, data.velocity, settings)[2]
+    corrected = correct_resolved_lines({k: data.raw[k] for k in LINE_NAMES}, data.velocity, settings)[2]
     masks = select_regions(data.raw, corrected, cut=settings.cut, noise=settings.noise).masks
     product = folder / gas["path"]
     if digest(product) != record["product_sha256"]:

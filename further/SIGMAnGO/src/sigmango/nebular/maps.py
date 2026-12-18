@@ -3,7 +3,7 @@
 import numpy as np
 
 from .classification import classify
-from .extinction import correct_lines
+from .extinction import correct_resolved_lines
 from .lines import read_gas, spatial_keep
 from .sfr import calculate_sfr
 from ..metallicity import curti20, direct_method
@@ -16,7 +16,7 @@ def prepare_gas(inputs, config, bins, grid, settings):
     """Read and classify the native measurements before any derived-property fits."""
     keep = spatial_keep(inputs["mask"], bins, grid)
     gas = read_gas(inputs["gas_bin"], config, bins, grid, keep)
-    ebv, err, lines = correct_lines(gas.raw, gas.velocity, settings)
+    ebv, err, lines = correct_resolved_lines(gas.raw, gas.velocity, settings)
     layers, chosen = classify(bins, keep, gas.raw, lines, settings)
     models = prepare_inputs(bins, gas.raw, lines, layers)
     return gas, ebv, err, lines, layers, chosen, models

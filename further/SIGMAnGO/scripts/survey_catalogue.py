@@ -13,7 +13,7 @@ from sigmango.geometry import check_grid, pixel_geometry
 from sigmango.io.inputs import CHECKOUT, choose_fits, read_config, require_file
 from sigmango.io.provenance import digest, fingerprint
 from sigmango.models.inputs import LINE_NAMES
-from sigmango.nebular.extinction import correct_lines
+from sigmango.nebular.extinction import correct_resolved_lines
 from sigmango.nebular.lines import bin_mean, spatial_bins, spatial_keep
 from sigmango.regions import select_regions
 from sigmango.surveys.mauve import Run
@@ -171,7 +171,7 @@ def read_cube(d, cube):
         raw = {k: tuple(np.where(keep, bin_mean(x, bins, preserve_missing=True), np.nan) for x in pair)
                for k, pair in inherited.items()}
         velocity = np.where(keep, bin_mean(image(g["V_STARS2"]), bins, preserve_missing=True), np.nan)
-        corrected = correct_lines({k: raw[k] for k in LINE_NAMES}, velocity, settings)[2]
+        corrected = correct_resolved_lines({k: raw[k] for k in LINE_NAMES}, velocity, settings)[2]
         regions = select_regions(raw, corrected, cut=settings.cut, noise=settings.noise).masks
         for region in REGIONS:
             if not np.array_equal(regions[region], np.isfinite(image(g["HB4861_FLUX_CORR_"+region]))):

@@ -116,7 +116,10 @@ def test_independent_gas_and_checksums(native):
     assert gas.images["COMBINED_C20_NMETHOD"][0, 2] == 0
     assert np.isnan(gas.images["SFR_HA"][0, 2])
     assert gas.images["HA_SFR_INPUT"][0, 1] == 20.
-    assert gas.images["HA6562_FLUX_CORR"][0, 1] != 20.
+    assert gas.images["HA6562_FLUX_CORR"][0, 1] == 5.
+    assert gas.images["HA6562_FLUX_ERR_CORR"][0, 1] == 1.
+    np.testing.assert_equal(gas.images["GAS_E_BV_BD"][0, 1:], [0., np.nan])
+    assert np.isnan(gas.images["GAS_E_BV_BD_ERR"][0, 1:]).all()
     with pytest.raises(ValueError, match="exists"):
         build_run(native, "trial", ["gas"])
     with pytest.raises(ValueError):
@@ -126,6 +129,7 @@ def test_independent_gas_and_checksums(native):
     assert not native.build_dir("oops").exists()
     path = manifest.parent / "IC3392_gas.fits"
     with fits.open(path) as hdus:
+        assert hdus[0].header["EBVND"] == 0.
         assert hdus[1].name == "KEEP"
         assert hdus.index_of("O_H_D16_VALID") < hdus.index_of("GAS_E_BV_BD")
         assert hdus["NII_BPT"].data.dtype.name == "int16"

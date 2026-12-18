@@ -346,6 +346,12 @@ Changes (2026-10-06)
 * Preserve raw pyqz decimal QC flags as signed 32-bit integers through bin
   broadcasting, HII/SF masking, and FITS output. Flags such as 91234 exceed
   signed 16-bit storage; other model validity masks retain their existing type.
+
+Changes (2026-12-18)
+-----------------------
+* Adopt zero gas E(B-V) for resolved Balmer non-detections. Leave their
+  line fluxes and measurement errors unchanged and flag the unavailable
+  E(B-V) uncertainty with NaN. Keep the Halpha floor specific to SFR.
 """
 
 # ------------------------------------------------------------------
@@ -1223,18 +1229,23 @@ else:
 # 5. Calculate the star formation rate (SFR) from the Hα luminosity using the Calzetti (2007) relation
 # 6. Calculate the SFR surface density from the SFR map
 
-# Define a function to calculate the Balmer Decrement, 
-# with an argument to decide calculate the raw BD, or the corrected BD (i.e., if raw BD < 2.86, then corrected BD = 2.86)
-def calculate_balmer_decrement(HB4861_FLUX, HA6562_FLUX, corrected=True):
-    BD = HA6562_FLUX / HB4861_FLUX
-    # check if an element in BD is NaN or infinite, but it is finite in V_STARS2, then set this element to 2.86
-    BD[(~np.isfinite(BD)*np.isfinite(V_STARS2))] = 2.86
-    if corrected:
-        BD = np.where(BD < 2.86, 2.86, BD)
-    return BD
-
-# Calculate the Balmer Decrement
-BD = calculate_balmer_decrement(HB4861_FLUX, HA6562_FLUX, corrected=True)
+# Apply the same Balmer selection to resolved dust corrections and SFR.
+R_int = 2.86
+with np.errstate(divide="ignore", invalid="ignore"):
+    Balmer_detected = (
+        (HB4861_FLUX / HB4861_FLUX_ERR >= cut) & (HB4861_FLUX >= noise)
+        & (HA6562_FLUX / HA6562_FLUX_ERR >= cut) & (HA6562_FLUX >= noise)
+    )
+Balmer_not_detected = ~Balmer_detected
+# Retain the stellar footprint even when both fluxes are missing. Fully
+# masked pixels have neither stellar velocity nor Balmer fluxes.
+balmer_footprint = np.isfinite(V_STARS2) | np.isfinite(HA6562_FLUX) | np.isfinite(HB4861_FLUX)
+balmer_fallback = balmer_footprint & Balmer_not_detected
+BD = np.full(HA6562_FLUX.shape, np.nan)
+BD[balmer_fallback] = R_int
+BD[Balmer_detected] = np.maximum(
+    R_int, HA6562_FLUX[Balmer_detected] / HB4861_FLUX[Balmer_detected]
+)
 
 # Calzetti (2000) curve
 def calzetti_k(w_um):
@@ -1379,7 +1390,6 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
         )
 print("--------------------------------------------------------------")
 
-R_int = 2.86
 
 # Define a function to convert the BD to gas E(B-V) 
 # using the formula E(B-V)_BD = 2.5/(k_HB4861 - k_HA6562) * np.log10(BD/R_int)
@@ -1408,6 +1418,9 @@ E_BV_BD_ERR = convert_bd_to_ebv_error(
     HA6562_FLUX, HB4861_FLUX, HA6562_FLUX_ERR, HB4861_FLUX_ERR,
     k_HB4861, k_HA6562
 )
+# Zero attenuation is assumed for non-detections, with no measured uncertainty.
+E_BV_BD_ERR[Balmer_not_detected] = np.nan
+ebv_err_for_correction = np.where(balmer_fallback, 0.0, E_BV_BD_ERR)
 
 # Use E(B-V)_BD to correct the fluxes
 def correct_flux_with_ebv(flux, ebv, k):
@@ -1584,7 +1597,7 @@ for line_base in GAS_LINE_BASES:
         globals()[f"{line_base}_FLUX_ERR"],
         E_BV_BD,
         k_line,
-        E_BV_BD_ERR,
+        ebv_err_for_correction,
     )
 
 # Keep missing optional Te inputs as NaN corrected maps so method-specific
@@ -2985,11 +2998,7 @@ print(f"Combined C20 dominant-weight method usage: O3N2={np.sum(combined_c20_met
 ###################
 # Modify the the corrected Flux map to deal with the case that Halpha and/or Hbeta are not detected. 
 
-# Balmer detection masks: (HB4861_FLUX/HB4861_FLUX_ERR>=cut) & (HA6562_FLUX/HA6562_FLUX_ERR>=cut)
-Balmer_detected = ((((HB4861_FLUX / HB4861_FLUX_ERR) >= cut) & (HB4861_FLUX >= noise)) & ((HA6562_FLUX / HA6562_FLUX_ERR) >= cut) & (HA6562_FLUX >= noise))
-Balmer_not_detected = ~Balmer_detected
-
-# If there is a spaxel that Halpha and/or Hbeta are not detected (Balmer_not_detected), all lines' fluxes in that spaxel are set to max(noise, FLUX_Corr) in the unit of 10^-20 erg/s
+# Apply the flux floor only to the Halpha map used for SFR.
 def modify_Balmer_not_detected_map(flux_map, flux_raw_map, mask=Balmer_not_detected, noise=noise): 
     """
     Apply a mask to the flux map based on Balmer detection.
@@ -3004,10 +3013,9 @@ def modify_Balmer_not_detected_map(flux_map, flux_raw_map, mask=Balmer_not_detec
         
     Returns:
     modified_flux_map : array-like
-        The modified flux map with undetected regions set to max(noise, FLUX_Corr).
+        The modified flux map with undetected regions set to max(noise, raw flux).
     """
     modified_flux_map = flux_map.copy()
-    # For spaxels where Balmer lines are not detected, set flux to max(noise, original corrected flux)
     modified_flux_map[mask] = np.maximum(noise, flux_raw_map[mask])
     
     return modified_flux_map
@@ -6261,6 +6269,7 @@ if ENABLE_JY22_METALLICITY_PRODUCTS:
 hdu_E_BV_BD = fits.ImageHDU(E_BV_BD.astype(np.float64),
                            header=gas_header, name="Gas_E_BV_BD")
 hdu_E_BV_BD.header['BUNIT'] = 'mag'
+hdu_E_BV_BD.header['COMMENT'] = 'Zero assumed if either Balmer line fails detection'
 new_hdul.append(hdu_E_BV_BD)
 hdu_E_BV_BD_ERR = fits.ImageHDU(E_BV_BD_ERR.astype(np.float64),
                                header=gas_header, name="Gas_E_BV_BD_ERR")
@@ -6833,13 +6842,16 @@ def build_ordered_output_hdul(base_hdus) -> fits.HDUList:
     ordered_hdul = fits.HDUList([hdu.copy() for hdu in base_hdus])
 
     # 1. Gas E(B-V).
-    append_ordered_image(ordered_hdul, "Gas_E_BV_BD", E_BV_BD, "mag")
+    append_ordered_image(
+        ordered_hdul, "Gas_E_BV_BD", E_BV_BD, "mag",
+        "Zero assumed if either Balmer line fails detection",
+    )
     append_ordered_image(
         ordered_hdul,
         "Gas_E_BV_BD_ERR",
         E_BV_BD_ERR,
         "mag",
-        "1-sigma uncertainty from Halpha/Hbeta flux errors",
+        "1-sigma from Halpha/Hbeta errors, NaN for Balmer non-detections",
     )
 
     # 2. Dust-corrected line fluxes and errors for every fitted line.

@@ -147,6 +147,8 @@ def write_product(path, family, images, metadata, grid, layout, record):
                             PROVSHA=fingerprint(record), METASHA=fingerprint(info)))
     if family == "gas":
         config = record["settings"]["gas"]
+        head["EBVND"] = (0.0, "Assumed gas E(B-V) [mag] for resolved Balmer ND")
+        head.add_comment("Balmer ND: E(B-V) error is NaN. Line fluxes and errors stay raw.")
         c20 = metadata["c20"]
         head["C20RECP"] = (c20["id"], "MAUVE C20 calculation")
         head["O3S2DEN"] = (c20["o3s2_denominator"], "Balmer line dividing [S II] in O3S2")

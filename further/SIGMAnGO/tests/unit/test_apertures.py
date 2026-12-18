@@ -14,6 +14,15 @@ def maps(*pixels):
             for line, values in zip(LINE_NAMES, zip(*pixels, strict=True), strict=True)}
 
 
+def test_summed_spectrum_keeps_decrement_below_resolved_flux_cut():
+    raw = maps((5, 20, 50, 10, 10, 10), (5, 20, 50, 10, 10, 10))
+    spec = it.summed_spectrum(raw)
+    assert spec.state == "ready" and spec.decrement == 10.
+    assert spec.ebv == pytest.approx(1.06876114)
+    assert spec.ebv_error > 0
+    assert spec.corrected["HA6562"][0] == pytest.approx(2642.82200135)
+
+
 def test_one_balmer_correction_after_summing():
     raw = maps((100, 200, 286, 30, 32, 31), (100, 50, 800, 280, 90, 60))
     spec = it.summed_spectrum(raw)

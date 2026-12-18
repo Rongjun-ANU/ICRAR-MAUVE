@@ -1,3 +1,11 @@
+# Unreleased · 2026-12-18
+
+Resolved gas maps and catalogue reconstructions now assume zero
+attenuation when either Balmer line fails selection. The extinction
+error is NaN and the line errors retain their measured values.
+New gas headers record `EBVND = 0.0`. The Hα SFR floor and integrated
+decrement calculation are unchanged. See [native FITS](docs/native-fits.md#resolved-gas-attenuation).
+
 # 0.1.0rc1 local candidate · 2026-12-15
 
 First packaged reader, console entry point and synthetic continuum EW

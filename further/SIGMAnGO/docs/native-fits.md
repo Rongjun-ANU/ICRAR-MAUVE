@@ -26,6 +26,26 @@ the available fields. Use EXTNAME for access. The existing
 [data dictionary](data-dictionary.md) describes the inherited archive
 and its migration rules. It cannot serve as a complete native HDU list.
 
+## Resolved gas attenuation
+
+New native gas files identify the resolved fallback with `EBVND = 0.0`
+in the primary header. Earlier files without this keyword can contain
+positive colour excesses from weak Hβ. The archive dictionary retains
+the historical recipe.
+
+Use `BALMER` to select measured decrements. Hα and Hβ must each pass
+the raw S/N and flux comparisons (`CUT_SN` and `NOISE`, by default 3
+and 20 in units of 10⁻²⁰ erg s⁻¹ cm⁻²). Other BPT lines play no role.
+For a passing pair, a decrement at or below 2.86 gives zero colour
+excess with a propagated uncertainty.
+
+If either line fails and at least one Balmer flux or the stellar
+velocity is finite, `GAS_E_BV_BD` is zero by assumption and
+`GAS_E_BV_BD_ERR` is NaN. The corrected line HDUs retain the observed
+fluxes and errors. Only `HA_SFR_INPUT` applies the Hα flux floor.
+Where all three inputs are missing, both extinction HDUs remain NaN.
+Integrated measurements still use the decrement of the summed raw fluxes.
+
 ## Decisions for the first software release
 
 1. **What should be derived?** Inventory the stellar, gas and EW outputs
