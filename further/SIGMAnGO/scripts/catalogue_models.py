@@ -8,14 +8,18 @@ import numpy as np
 
 from sigmango.config import GasSettings
 from sigmango.geometry import check_grid
+from sigmango.io import bpt_errors
+from sigmango.io.fresh import (GAS_BALMER_COVARIANCE_VERSIONS, GAS_BPT_COVARIANCE_VERSIONS,
+                               GAS_BPT_FLOOR_VERSIONS, GAS_FLOOR_MC_VERSIONS, reconstruct_model_masks)
 from sigmango.io.inputs import Layout, read_config
 from sigmango.io.provenance import digest, fingerprint
 from sigmango.models import pyqz, nebulabayes, jy22
 from sigmango.models.gas import _number
 from sigmango.models.inputs import BinSpectra, LINE_NAMES
+from sigmango.nebular.bpt import positive_errors
 from sigmango.nebular.extinction import correct_resolved_lines
 from sigmango.nebular.lines import spatial_bins, spatial_keep, read_gas
-from sigmango.regions import select_regions
+from sigmango.regions import BPT_LINES, line_quality, select_regions
 from sigmango.surveys.mauve import Run
 
 from . import apertures as ap
@@ -45,17 +49,35 @@ def native(work, d, blocks, extras, alias):
     bins, grid = spatial_bins(paths["spatial_binning"])
     keep = spatial_keep(paths["mask"], bins, grid)
     data = read_gas(paths["gas_bin"], config, bins, grid, keep)
-    corrected = correct_resolved_lines({k: data.raw[k] for k in LINE_NAMES}, data.velocity, settings)[2]
-    masks = select_regions(data.raw, corrected, cut=settings.cut, noise=settings.noise).masks
+    # Reconstruct the selections with the error prescription of this file.
+    version = gas.get("schema")
+    ebv, _, corrected = correct_resolved_lines(
+        {k: data.raw[k] for k in LINE_NAMES}, data.velocity, settings,
+        balmer_covariance=version in GAS_BALMER_COVARIANCE_VERSIONS, floor_mc=version in GAS_FLOOR_MC_VERSIONS)
+    errors = zero = None
+    if version in GAS_BPT_COVARIANCE_VERSIONS:
+        errors = positive_errors(corrected, ebv, settings.rv, raw=data.raw)
+    if version in GAS_BPT_FLOOR_VERSIONS:
+        detected = {k: line_quality(*data.raw[k], cut=settings.cut, noise=settings.noise).detected
+                    for k in BPT_LINES}
+        zero = bpt_errors.decode(gas["metadata"], ebv, detected)
+    masks = select_regions(data.raw, corrected, cut=settings.cut, noise=settings.noise,
+                           ratio_errors=errors, floor_errors=zero).masks
     product = folder / gas["path"]
     if digest(product) != record["product_sha256"]:
         raise ValueError("Changed native gas product")
     with fits.open(product, memmap=False) as hdus:
-        for k in (*REGIONS, "MODEL_RAW_INPUT_OK", "NE_SII"):
-            check_grid(hdus[k].header, grid)
+        check_grid(hdus["NE_SII"].header, grid)
         for region in REGIONS:
-            np.testing.assert_array_equal(masks[region], hdus[region].data)
-        model_ok = hdus["MODEL_RAW_INPUT_OK"].data.astype(bool)
+            key = "HII+COMP" if region == "SF" and "HII+COMP" in hdus else region
+            check_grid(hdus[key].header, grid)
+            np.testing.assert_array_equal(masks[region], hdus[key].data)
+        key = "MODEL_RAW_INPUT_OK" if "MODEL_RAW_INPUT_OK" in hdus else "JY22_VALID"
+        check_grid(hdus[key].header, grid)
+        if key == "JY22_VALID":
+            model_ok = reconstruct_model_masks({key: hdus[key].data})["MODEL_RAW_INPUT_OK"]
+        else:
+            model_ok = hdus[key].data.astype(bool)
         gates = plasma_gates(data.raw, hdus["NE_SII"].data, record["coverage"])
 
     source = dict(location="provenance.inputs.gas_bin", native_name=paths["gas_bin"].name,

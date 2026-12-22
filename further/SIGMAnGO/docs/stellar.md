@@ -42,10 +42,12 @@ python -B -m sigmango build IC3392 --band 7000 --variant SFH16 \
 The writer verifies each file and then publishes the completion manifest
 under `work/builds/<build>/<product branch>/<fit folder>/`. Keep the files
 together. The existing nGIST products and SIGMAnGO release paths stay intact.
-For the verified example set `SIGMANGO_P5B_BUILD=P5B-IC3392-20261214-v1`.
+To read the original 19-HDU example, set
+`SIGMANGO_P5B_BUILD=P5B-IC3392-20261214-v1` for the reading example only.
 
 ```python
 import os
+import numpy as np
 from pathlib import Path
 from sigmango import Layout, Run, read_fresh
 
@@ -54,33 +56,64 @@ build = os.environ["SIGMANGO_P5B_BUILD"]
 run = Run("IC3392", "7000", "SFH16")
 manifest = Layout.from_workspace(run, root).build_dir(build) / "manifest.json"
 stellar = read_fresh(manifest, "stellar")
-log_mass = stellar.images["LOGMSTAR"]
-log_density = stellar.images["LOGMASS_SURFACE_DENSITY"]
-valid = stellar.masks["STELLAR_MASS_VALID"]
+log_mass = stellar.view("LOG_MSTAR")
+log_density = stellar.view("LOG_SIGMA_MSTAR")
+valid = np.isfinite(log_mass)
 totals = stellar.metadata["integrated"]
 ```
 
 ## What the images measure
 
-The primary identifies the variant, wavelength interval, velocity scale,
-IMF, filter, dust law, mass-to-light conversion and geometry. Five Boolean
-images come first. Each marks membership with 1.
+**Stellar schema 0.2** stores a primary header and 13 measurements.
+A usable nGIST Monte Carlo file adds `ML_R_ERR` immediately after
+`ML_R`. The [schema](../schemas/products.yaml) gives the order and
+aliases, and the [writer](../src/sigmango/io/stellar.py) checks the five
+internal selections before omitting them from the file.
 
-| Flag | Meaning |
+| Without MC | With MC | Image or pair | Unit |
+| ---: | ---: | --- | --- |
+| 0 | 0 | Primary header | — |
+| 1–2 | 1–2 | `FLUX_R_CORR`, `FLUX_R_CORR_ERR` | nanomaggies |
+| 3 | 3 | `ML_R` | M☉ / L☉,R |
+| — | 4 | `ML_R_ERR` | M☉ / L☉,R |
+| 4–5 | 5–6 | `LOG_MSTAR`, `LOG_MSTAR_ERR` | log₁₀(M★ / M☉), dex error |
+| 6–7 | 7–8 | `LOG_SIGMA_MSTAR`, `LOG_SIGMA_MSTAR_ERR` | log₁₀(Σ★ / (M☉ kpc⁻²)), dex error |
+| 8–9 | 9–10 | `MAG_R_OBS`, `MAG_R_OBS_ERR` | AB mag, mag error |
+| 10–11 | 11–12 | `MAG_R_CORR`, `MAG_R_CORR_ERR` | AB mag, mag error |
+| 12–13 | 13–14 | `L_R`, `L_R_ERR` | L☉,R |
+
+Use `stellar.view(name)` with either naming convention for the measurements
+that were renamed. The `images` and `masks` dictionaries reflect the file
+on disk. The [saved schema 0.1 examples](native-hdus.md#stellar) retain
+their 19 HDUs. New files contain no mask HDUs. Use finite `LOG_MSTAR` for
+mass support. Individual unbinned photometry cannot be recovered from
+the binned magnitude. Read `BINID` and stellar `EBV` from the matched nGIST
+spatial and SFH maps.
+
+The binned flux is a **mean per contributing spaxel**. Sum linear mass
+over those spaxels to recover the total. Spaxels in one bin share the
+same fit. Count the independent bins separately.
+
+### Primary header
+
+| Group | Keywords |
 | --- | --- |
-| `PHOT_VALID` | The observed R magnitude is finite, including unbinned spaxels. |
-| `PHOT_BIN_VALID` | The spaxel has usable R photometry and a nonnegative spatial BINID. |
-| `PHOT_USE_STAT` | Marks every contributing spaxel in a bin whose error uses the finite STAT subset. Bins without usable STAT errors use the sample standard error. |
-| `STELLAR_EBV_ERR_USED` | A finite stellar reddening uncertainty contributes to the corrected magnitude error. |
-| `STELLAR_MASS_VALID` | The derived stellar mass is positive and finite. |
+| Product and versions | `ORIGIN`, `SIGMVER`, `NGISTVER`, `SCHEMAV`, `DATE`, `MODULE`, `CUBEID`, `RUN` |
+| nGIST fit | `VARIANT`, `RUN_ID`, `SFHMETH`, `LMIN`, `LMAX`, `VELSCALE`, `MDEG`, `REGUL`, `FIXKIN`, `SFHMASK` |
+| Populations and M/L | `IMF`, `NORMTEMP`, `MLMODE`, `MLNORM`, `SSPLIB`, `MLTABLE` |
+| Photometry | `FILTER`, `MAGSYS`, `MSUN_R`, `RMINCOV`, `RPHOT` |
+| Attenuation | `DUSTLAW`, `R_V`, `ATTWAVE`, `K_R` |
+| Geometry | `DIST_MPC`, `AREAKPC2`, `INCLDEG`, `Q0`, `INCLFACT` |
+| Errors | `EBVERR`, `MLERR` and, for MC, `MLNMC` |
 
-Thirteen measurements follow. They include the four observed and
-attenuation-corrected R magnitudes and errors, corrected flux and error
-in nanomaggies, `ML_R`, log stellar mass and surface density with their
-errors, and the newly retained `L_R` and `L_R_ERR` in solar R luminosities.
-The binned flux is a **mean per spaxel**. Sum linear stellar mass over
-contributing spaxels to recover the total. Taking one spaxel per bin
-would drop the bin area. Count independent fit rows separately.
+`NGISTVER` identifies the MAUVE input series. `SCHEMAV` matches
+`products.stellar.schema` in the manifest. The shared build and archive
+schema remains 0.1. The manifest carries `profile`, `provenance.build`
+and the stellar product's `provsha` and `metasha`. These fingerprints
+cover the provenance and the product entry excluding its own `metasha`,
+respectively. Keep the manifest with its FITS file. The reader checks
+the file digest, FITS checksums, header, image order, units and grid.
+
 
 ### From LIGHT weights to M/L
 
@@ -106,8 +139,9 @@ cube through the speclite Bessell R response. The 7000 Å SFH limit applies
 to template preparation. It does not truncate the observed cube. The code
 requires at least 90% of the transmission weight and renormalises over
 available wavelengths, including gaps in AO data. It reads compressed
-images sequentially and maps ordinary FITS images. DATA precedes optional
-STAT. The manifest records missing unit assumptions and the STAT status.
+images sequentially and maps ordinary FITS images. The MUSE cube must
+contain DATA followed by a matching STAT variance extension. The
+manifest records missing unit assumptions and variance coverage.
 Conflicting units or shifted grids cause an error.
 
 [Stellar mass](../src/sigmango/stellar/mass.py) applies Calzetti attenuation
@@ -117,13 +151,45 @@ pixel area in kpc² and the same inclination factor as SFR, with intrinsic
 thickness 0.2. The manifest records a projected-only result if the table
 lacks an exact inclination entry.
 
-The formal errors propagate independent spectral samples and spaxels.
-The fallback uses the sample standard error of the bin mean, with zero
-scatter assigned to a singleton. An available stellar reddening error
-enters in quadrature. IC3392 has no stellar reddening error extension
-in any of the three fits. Its formal log mass error is 0.4 times the
-photometric magnitude error. The estimates hold M/L, distance, inclination
-and area fixed. Spaxels from a common bin share the fitted quantities.
+STAT errors assume independent spectral samples and spaxels. The bin
+error uses the finite STAT subset. A bin without usable variance has a
+missing photometric error, including a singleton. A measured zero
+variance remains zero. A supplied stellar reddening error contributes
+in quadrature to the corrected magnitude error. The IC3392 fits lack
+this error, recorded as `EBVERR=ABSENT`.
+
+### Monte Carlo uncertainty in M/L
+
+When `SFH.MC_PPXF` requests at least two draws, the planner looks for
+the selected run's `_sfh-weights_mc.fits` or `_sfh_weights_mc.fits`,
+including gzip variants. The [nGIST writer](https://github.com/geckos-survey/ngist/blob/038e9fa4839758e9dae53baeaf93a82bd75d8026/ngistPipeline/starFormationHistories/ppxf_sfh_wrapper.py#L717-L750)
+stores one `MC_ITER_i` table with a `WEIGHTS_MC` column per draw. The
+same prepared SSP means and R-band conversion apply to every draw.
+The central estimate continues to use the main fit.
+
+For each bin, retain finite, nonnegative weight vectors with positive
+total weight. With at least two usable draws, take half the difference
+between the 84th and 16th percentiles of the resulting M/L values,
+following the [nGIST percentile convention](https://github.com/geckos-survey/ngist/blob/038e9fa4839758e9dae53baeaf93a82bd75d8026/ngistPipeline/starFormationHistories/ppxf_sfh_wrapper.py#L499-L504).
+Other bins have a missing M/L error. `MLNMC` counts distinct draws used
+in at least one eligible bin. `metadata.templates.mc.usable_per_bin`
+records counts by weight row. With no usable file or no eligible bins,
+`MLERR=ABSENT` and the product omits `ML_R_ERR` and `MLNMC`.
+Conflicting fit metadata, iteration order or dimensions stop the build.
+
+For fixed distance and geometry, the two formal logarithmic mass errors
+use the same terms, with $\Upsilon_R$ the R-band mass-to-light ratio.
+
+$$
+\sigma_{\log_{10} M_\star} = \sigma_{\log_{10} \Sigma_\star}
+= \sqrt{(0.4\,\sigma_{m_{R,\mathrm{corr}}})^2 +
+\left(\frac{\sigma_{\Upsilon_R}}{\ln(10)\,\Upsilon_R}\right)^2}.
+$$
+
+Propagate available terms independently and leave the result missing
+when all terms are missing. The M/L term affects only the two mass
+errors. These formal uncertainties exclude covariance, distance,
+geometry and systematic uncertainty in the population models.
 
 ## Integrated stellar preview
 
@@ -165,6 +231,19 @@ python -B -m scripts.check_stellar --workspace "$SIGMANGO_WORKSPACE" \
 export SIGMANGO_REGRESSION_ROOT="$SIGMANGO_WORKSPACE"
 python -B -m pytest -q tests/regression/test_stellar_products.py
 ```
+
+For temporary builds in a separate workspace, pass
+`--build-workspace` to `scripts.check_stellar` and set
+`SIGMANGO_REGRESSION_ROOT` to that workspace. Keep `--workspace` pointing
+to the frozen inputs. Use `SIGMANGO_P5B_REPORT_DIR` when the report
+directory is outside the temporary workspace's default `work/<build>`.
+
+On 20 December 2026, the temporary `P11-stellar-check` builds for
+IC3392 reproduced all 13 retained maps and integrated values for
+each of the three fits. All four stellar regression tests passed.
+The six older IC3392 and NGC4321 files reopened with their original
+19-HDU layouts. The optional 15-HDU branch was exercised with
+synthetic nGIST-format MC weights. These galaxies have no MC inputs.
 
 For a combined build also run the [gas and EW controls](calculations.md#verify-ic3392)
 with `export SIGMANGO_P5_BUILD="$SIGMANGO_P5B_BUILD"`. The R-based EW comparison

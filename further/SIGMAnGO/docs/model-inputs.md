@@ -35,6 +35,16 @@ no role here.
   the two log ratios involving [N II] and [S II] share an Hα error
   contribution. The [O III]/Hβ ratio uses a separate denominator.
 
+Since gas schema 0.6, the [writer and reader](../src/sigmango/io/fresh.py)
+recover both masks from the full signed status images. The corrected
+selection must equal both `NB_VALID != -99` and `PYQZ_VALID != -99`.
+The observed selection must equal `JY22_VALID != -99`. The models can
+disagree about success. Status 0 still counts as eligible. The writer
+compares every pixel with the independent checks before writing and
+after reopening. A partial comparison file retains the input mask for
+any selection that lacks a status image. Earlier files use their stored
+masks. Use `gas.masks[name]` in all cases.
+
 The [native measurement stage](../src/sigmango/nebular/lines.py) computes
 the bin means once on `spatial_binning.BINID`. It preserves individual
 missing samples and applies the spatial mask. The model stage checks the

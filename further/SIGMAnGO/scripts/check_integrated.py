@@ -82,7 +82,7 @@ def add_total(d, alias, bins, settings, source, spec, results):
     correction = dict(**law, state=spec.state, ebv=spec.ebv, ebv_error=spec.ebv_error)
     spectrum = dict(source=source, coverage=coverage, correction=correction,
                     measurements={k: (*spec.raw[k], *spec.corrected[k]) for k in LINE_NAMES})
-    c20 = dict(curti20.recipe(), id="SFRZ-C20-HB-1", o3s2_denominator="HB4861",
+    c20 = dict(curti20.recipe_v1(), id="SFRZ-C20-HB-1", o3s2_denominator="HB4861",
                prior="Root nearest finite integrated D16, otherwise nearest 8.69",
                errors="Independent corrected errors. O3S2 counts H-beta twice, no covariance.")
     recipe = dict(dust=law, reduction="per-line raw sums before one Balmer correction",

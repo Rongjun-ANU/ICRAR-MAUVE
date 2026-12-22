@@ -25,8 +25,8 @@ def native_inputs(root, band, graph):
             raise ValueError(f"Unexpected input {role}")
     config, _ = read_config(plan.inputs["config"], run, ("GAS",))
     bins, grid = spatial_bins(plan.inputs["spatial_binning"])
-    gas, _, _, lines, layers, _, models = prepare_gas(plan.inputs, config, bins, grid, GasSettings())
-    return bins, layers, models
+    gas, _, _, _, layers, chosen, models, _ = prepare_gas(plan.inputs, config, bins, grid, GasSettings())
+    return bins, {**layers, **gas.native_classes, "HA_SFR_INPUT": chosen}, models
 
 
 def expanded_run(root, band, controls):

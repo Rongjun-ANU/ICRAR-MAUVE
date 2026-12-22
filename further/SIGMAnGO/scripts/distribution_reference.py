@@ -118,7 +118,7 @@ def process(snapshot, run, module, images, magnitude=None):
             low = np.isfinite(h.data) & (h.data <= 25.)
             areas = zones(bins, valid, low, ~np.isfinite(h.data))
         if run.variant == "regular":
-            magnitude = product.images["MAGNITUDE_R_UNCORRECTED"]
+            magnitude = product.view("MAG_R_OBS")
     else:
         with fits.open(snapshot.check(paths["gas_bin"]), mode="denywrite") as gas:
             pair = []
@@ -144,7 +144,7 @@ def process(snapshot, run, module, images, magnitude=None):
                     if "C20" in key or name.startswith(("O_PLUS_NII_OII7325", "O_H_NII_OII7325")):
                         current_recipe = predicted(product, layout, key)
             elif module == "stellar":
-                a, b = hdus[name].data, product.images[name]
+                a, b = hdus[name].data, product.view(name)
             else:
                 a, b = hdus[name].data, values[name]
                 if name == "CONT_HA_NPIX":

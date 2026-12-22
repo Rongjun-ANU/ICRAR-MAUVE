@@ -101,7 +101,8 @@ def test_optional_lines_missing_in_an_individual_run():
         assert missing + "_GOOD" not in layout.order
         assert ("O_H_NII_K25" in layout.order) == (missing not in ("NII5754", "NII6548"))
         assert ("O_H_NII_OII7325" in layout.order) == (missing == "SIII6312")
-        assert "O_H_PG16" in layout.order and "O_H_D16" in layout.order
+        assert "O_H_PG16_SCAL" in layout.order and "O_H_D16" in layout.order
+        assert "O_H_PG16" not in layout.order
         assert "NE_SII" in layout.order
 
 

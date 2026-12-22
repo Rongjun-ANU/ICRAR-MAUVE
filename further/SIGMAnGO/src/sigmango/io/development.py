@@ -4,7 +4,7 @@ from dataclasses import dataclass, fields
 
 import numpy as np
 
-from .schema import Field
+from .schema import Field, imported_gas_name
 from ..coverage import LineCoverage
 from ..models.inputs import input_mask
 from ..regions import LineQuality, footprint, line_quality, select_regions
@@ -81,6 +81,8 @@ def development_layout(schema, run, family, *, coverage=None):
             parts = key.split("_")
             parts.remove(field.selection)
             target = "_".join(parts)
+            if family == "gas":
+                target = imported_gas_name(target)
         if _is_quality(field) and target not in quality:
             quality.append(target)
         targets[key] = target
@@ -136,14 +138,16 @@ def merge_regional(hii, sf, masks, fill):
     return combined
 
 
-def gas_layers(bins, mask_column, raw, corrected, *, cut, noise, include_classes=False):
+def gas_layers(bins, mask_column, raw, corrected, *, cut, noise, include_classes=False,
+               ratio_errors=None, floor_errors=None):
     """Return Boolean layers and the Hα input for aligned, spatially binned line pairs.
 
     The two model masks describe possible inputs, independently of region or fit
     success. They never replace the archived method-specific flags.
     """
     masks = footprint(bins, mask_column)
-    regions = select_regions(raw, corrected, cut=cut, noise=noise)
+    regions = select_regions(raw, corrected, cut=cut, noise=noise, ratio_errors=ratio_errors,
+                             floor_errors=floor_errors)
     masks.update(regions.masks)
     if include_classes:
         masks.update(regions.classes)

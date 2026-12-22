@@ -2,6 +2,34 @@
 # unit preserves the legacy BUNIT. Physical denotes the quantity before taking logs.
 version: "0.1"
 legacy_version: "further-ic3392-1"
+# Only newly calculated stellar products use this schema. The archive
+# mappings under fields.stellar still describe the original nGIST derivatives.
+native_stellar:
+  version: "0.2"
+  measurements:
+    FLUX_R_CORR: photo
+    FLUX_R_CORR_ERR: photo
+    ML_R: ml
+    ML_R_ERR: ml  # Only when the fit has usable MC realisations
+    LOG_MSTAR: logmass
+    LOG_MSTAR_ERR: dex
+    LOG_SIGMA_MSTAR: logmass_density
+    LOG_SIGMA_MSTAR_ERR: dex
+    MAG_R_OBS: mag
+    MAG_R_OBS_ERR: mag_error
+    MAG_R_CORR: mag
+    MAG_R_CORR_ERR: mag_error
+    L_R: solar_r
+    L_R_ERR: solar_r
+  aliases:
+    LOGMSTAR: LOG_MSTAR
+    LOGMSTAR_ERR: LOG_MSTAR_ERR
+    LOGMASS_SURFACE_DENSITY: LOG_SIGMA_MSTAR
+    LOGMASS_SURFACE_DENSITY_ERR: LOG_SIGMA_MSTAR_ERR
+    MAGNITUDE_R_UNCORRECTED: MAG_R_OBS
+    MAGNITUDE_R_UNCORRECTED_ERR: MAG_R_OBS_ERR
+    MAGNITUDE_R: MAG_R_CORR
+    MAGNITUDE_R_ERR: MAG_R_CORR_ERR
 runs:
   "7000":
     products: gas stellar ewha
@@ -82,6 +110,8 @@ types:
   logmass: {unit: log(Msol), physical: Msol, scale: log10}
   logmass_density: {unit: log(Msol/kpc2), physical: Msol/kpc2, scale: log10}
   mag: {unit: mag_AB, scale: magnitude}
+  mag_error: {unit: mag, scale: magnitude error}
+  solar_r: {unit: Lsol_R}
   dex: {unit: dex, scale: log10 error}
   ebv: {unit: mag, scale: colour excess}
   luminosity: {unit: erg/s}

@@ -12,6 +12,7 @@ import numpy as np
 from sigmango import Layout, Run, plan_run, read_fresh
 from sigmango.io.inputs import CHECKOUT
 from sigmango.io.provenance import digest, fingerprint
+from sigmango.io.schema import imported_gas_name
 from sigmango.nebular.lines import spatial_bins
 from sigmango.pipeline import sources
 
@@ -201,7 +202,7 @@ def check_invariants(m):
     exact("PG16_LOG_INF", inf, m["PG16_LOG_INF"])
     exact("PG16_UPPER", np.isfinite(ratio) & (ratio >= -.6), m["PG16_UPPER"])
     exact("PG16_LOWER", np.isfinite(ratio) & (ratio < -.6), m["PG16_LOWER"])
-    if np.any((inf != 0) & m["O_H_PG16_VALID"]):
+    if np.any((inf != 0) & m["O_H_PG16_SCAL_VALID"]):
         raise ValueError("Infinite PG16 diagnostic with valid abundance")
     k25 = (m["TE_NII"] >= 8000.) & (m["TE_NII"] <= 13000.)
     exact("NII_K25_IN_RANGE", k25, m["NII_K25_IN_RANGE"])
@@ -285,7 +286,7 @@ def compare(root, build, band, controls):
     masks = controls / f"{band}-quality.npz"
     solvers = controls / f"{band}-solvers.npz"
     # Do not expose measurements to the reconstruction.
-    quality = json.loads(manifest.read_text())["products"]["gas"]["quality"]
+    quality = map(imported_gas_name, json.loads(manifest.read_text())["products"]["gas"]["quality"])
     with np.load(masks, allow_pickle=False) as capture:
         counts = compare_states({k: gas.images[k] for k in quality}, capture)
     solver_counts = {}

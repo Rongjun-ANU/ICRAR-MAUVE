@@ -14,7 +14,8 @@ import numpy as np
 from . import __version__
 from .config import GasSettings, StellarSettings, read_inclination
 from .io.development import development_layout
-from .io.fresh import PROFILE, write_product
+from .io.fresh import (GAS_ALIASES, GAS_INTERNAL_FIELDS, GAS_REDDENING_NAMES, PROFILE,
+                       corrected_line_pairs, write_product)
 from .io.inputs import PACKAGE, read_config, require_file
 from .io.provenance import digest
 from .io.schema import load_schema, SCHEMA_PATH
@@ -46,13 +47,6 @@ def _inputs(inputs):
     return result
 
 
-def _stellar_layout(layout):
-    # L_R was an intermediate in the original calculation, absent in ARCHIVE-1.
-    extra = {key: dict(unit="Lsol_R", physical_unit="Lsol_R", scale="linear", dtype="float64")
-             for key in ("L_R", "L_R_ERR")}
-    return replace(layout, measurements=(*layout.measurements, *extra), additions=extra)
-
-
 def _gas_layout(layout):
     """Add native diagnostics without extending the archive conversion schema."""
     from .metallicity.curti20 import METHODS
@@ -67,9 +61,33 @@ def _gas_layout(layout):
     counters = {k: dict(unit="1", physical_unit="1", scale="count", dtype="int16") for k in counts}
     codes = {k: dict(unit="1", physical_unit="1", scale="bitmask" if k in SOLVER_FLAGS else "code",
                      dtype="int16") for k in (*BPT_CODES, "PG16_LOG_INF", *SOLVER_FLAGS)}
-    return replace(layout, quality=(*layout.quality, *counts, *codes),
-                   measurements=(*layout.measurements, *extra),
-                   additions={**layout.additions, **extra, **counters, **codes})
+    flags = {k + "_FLAG": dict(unit="1", physical_unit="1", scale="code", dtype="float32")
+             for k in layout.coverage.lines}
+
+    def native_quality(keys):
+        for key in keys:
+            if key not in GAS_INTERNAL_FIELDS:
+                yield GAS_ALIASES.get(key, key)
+            if key == "SF":
+                yield "SFR_UPPER"
+
+    # Keep older BPT and C20 specifications in additions to validate saved products.
+    quality = tuple(native_quality((*layout.quality, *flags, *counts, *codes)))
+    masks = tuple(native_quality(layout.masks))
+    # The archive has separate flux and error blocks after the reddening pair.
+    # Reorder only those two blocks, leaving the archive dictionary intact.
+    pairs = corrected_line_pairs(layout.coverage.lines)
+    end = len(GAS_REDDENING_NAMES) + len(pairs)
+    if (layout.measurements[:2] != tuple(GAS_REDDENING_NAMES)
+            or set(layout.measurements[2:end]) != set(pairs)):
+        raise ValueError("Unexpected archive reddening or corrected line inventory")
+    measurements = (*GAS_REDDENING_NAMES.values(), *pairs,
+                    *(k for k in (*layout.measurements[end:], *extra) if k not in GAS_INTERNAL_FIELDS))
+    sources = {GAS_REDDENING_NAMES.get(k, k): v for k, v in layout.sources.items()}
+    targets = {k: GAS_REDDENING_NAMES.get(v, v) for k, v in layout.targets.items()}
+    return replace(layout, quality=quality, masks=masks, measurements=measurements,
+                   sources=sources, targets=targets,
+                   additions={**layout.additions, **extra, **flags, **counters, **codes})
 
 
 def execute(plan, *, progress=None):
@@ -124,10 +142,9 @@ def execute(plan, *, progress=None):
             else:
                 raise ValueError(f"Unimplemented module {family}")
             label = run.band + ("_SFH16" if run.variant == "SFH16" else "")
-            layout = development_layout(schema, label, family, coverage=coverage)
-            if family == "stellar":
-                layout = _stellar_layout(layout)
-            elif family == "gas":
+            layout = (schema.native_stellar if family == "stellar" else
+                      development_layout(schema, label, family, coverage=coverage))
+            if family == "gas":
                 layout = _gas_layout(layout)
             path = stage / plan.outputs[family].name
             products[family] = write_product(path, family, images, metadata, grid, layout, record)

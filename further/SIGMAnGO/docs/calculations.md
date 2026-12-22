@@ -58,24 +58,48 @@ d16 = gas.images["O_H_D16"]
 hii = gas.masks["HII"]
 valid = gas.masks["O_H_D16_VALID"]
 d16_hii = gas.view("O_H_D16", "HII")
-d16_hii_all = gas.view("O_H_D16", "HII", legacy=False)
-sigma_sfr_sf = gas.view("SIGMA_SFR", "SF")
+d16_hii_stored = gas.view("O_H_D16", "HII", legacy=False)
+sigma_sfr_hii_comp = gas.view("SIGMA_SFR", "HII+COMP")
 proxy = ew.images["PROXY_EWHA"]
 ```
 
-The full D16 image includes extrapolations. The default view selects
-`HII & O_H_D16_VALID`. With `legacy=False` only the HII selection applies.
-For a custom sample, combine the masks explicitly. FITS stores each mask
-as a byte with 1 for membership. The Python reader exposes Boolean arrays.
+The default view selects `HII & O_H_D16_VALID`. With `legacy=False` only
+the HII selection applies to stored values. Earlier files include
+extrapolations. Since gas schema 0.11 the seven non-C20 abundance maps
+already contain NaN where a method failed its cuts. Both views then agree.
+The reader recovers all 19 checks from the maps and corrected fluxes.
+For a custom sample, combine the masks explicitly. FITS stores Boolean
+masks as bytes with 1 for membership. Individual line flags use float32
+so they can represent NaN. Use `gas.view("HA6562_FLAG") == 1` to select
+Hα detections or `== 0` for usable non-detections.
+
+For scheme 1, `gas.masks["HII+COMP"]` and `gas.masks["SF"]` return
+the same array. With Astropy, use `hdus[gas.image_name("SF")]` to
+select the physical extension across gas schema versions. Region filters
+such as `gas.view("SIGMA_SFR", "NONSF")` still work after the removal
+of the standalone complement masks. Since schema 0.4 the reader supports
+`UNCLASSIFIED1` and `UNCLASSIFIED2` as independent region filters
+without storing the two masks. Since schema 0.7 the reader also
+reconstructs the 14 [BPT diagnostics](quality.md#gas-classifications)
+from the corrected line measurements and raw comparison masks.
+
+Since gas schema 0.9, the reader uses the six individual C20 abundance
+and error pairs to check the four [combined maps](curti20.md#reading-the-product).
+Use `gas.images["COMBINED_C20_IVAR_ERR"]` for the inverse-variance
+component and `gas.images["O_H_COMBINED_C20_ERR"]` for the total error.
+
+Gas schema 0.10 also reconstructs the 17 [individual quality fields](gas-hdu-review.md#individual-c20-diagnostics)
+from the original v1 inputs. Use `gas.images["C20_S2_NROOT"]` for a root
+count or `gas.masks["O_H_S2_C20_VALID"]` for the final v1 selection.
 
 ## What the maps contain
 
 | Stage | Numeric domain and interpretation |
 | --- | --- |
 | Native inputs | Average finite measurements on the original spatial `BINID` grid before applying the spatial exclusion. Preserve missing gas samples. Keep the native gas `BIN_ID` distinct. Reject shifted grids. |
-| Dust | Where `BALMER` passes, use Calzetti with Rᵥ = 4.05 and a minimum Hα/Hβ of 2.86. First-order propagation includes the dust term and omits covariance with the shared Balmer inputs. Where either line fails, assume zero attenuation and retain the observed line fluxes and measurement errors. See the [resolved fallback](native-fits.md#resolved-gas-attenuation). |
-| Diagnostics | Use corrected lines for the two BPT diagrams. Keep raw line quality, stable classifications, unknown and unclassified states, region selections and model input eligibility in the leading HDUs. A model input mask indicates eligible inputs only. |
-| Star formation | The SFR calculation alone uses `HA_SFR_INPUT`. Failed Balmer selections take the larger of the raw Hα flux and 20 in units of 10⁻²⁰ erg s⁻¹ cm⁻² where defined. `SUBSTITUTED` and `UPPER` record distinct decisions. Use the desired scientific mask before interpreting a finite proxy. |
+| Dust | `GAS_E_BV` and `GAS_E_BV_ERR` give the colour excess and propagated uncertainty in mag. Where `BALMER` passes, use Calzetti with Rᵥ = 4.05 and a minimum Hα/Hβ of 2.86. For positive reddening, [both corrected Balmer errors](gas-hdu-review.md#corrected-flux-uncertainties) account for the shared measurements. For [detected zeroes](gas-hdu-review.md#detections-at-zero-reddening), apply the floor to paired draws and use the larger excursion from the measured flux to P16 or P84 for each Balmer line. Individual metal lines keep their quadrature errors. Where either line fails in the footprint, assume zero attenuation and retain the observed line fluxes and measurement errors. See the [resolved fallback](native-fits.md#resolved-gas-attenuation). |
+| Diagnostics | Use corrected lines for the two BPT diagrams. At positive reddening, propagate [all three ratio errors](gas-hdu-review.md#bpt-ratio-uncertainties) from raw fits through the shared decrement before testing the four offsets. At detected zeroes use [paired Monte Carlo errors from the manifest](gas-hdu-review.md#exact-bpt-reconstruction). Store the raw line quality and the final `NII_BPT`, `SII_BPT`, `HII` and `HII+COMP` images. Recover model input eligibility from the signed validity flags, including failed attempts. |
+| Star formation | The SFR calculation alone uses the internal `HA_SFR_INPUT`. Failed Balmer selections take the larger of the raw Hα flux and `NOISE` (default 20 in units of 10⁻²⁰ erg s⁻¹ cm⁻²) where defined. Use `gas.view("SFR_UPPER")` to flag all finite SFR outside `HII`, including unclassified regions. |
 | Geometry | Use 16.5 Mpc, the native projected pixel area and the Chabrier coefficient `5.3e-42 * (0.63 / 0.67)`. `SFR_HA` is per pixel. `SIGMA_SFR` divides by area in kpc² and applies b/a with intrinsic thickness 0.2. A missing exact inclination entry leaves the density projected. |
 | Strong lines | [Seven estimates](../src/sigmango/metallicity/strong_lines.py) use the measured corrected lines independently of region. M13 and PP04 each provide N2 and O3N2. D16, PG16 and N2S2-N06 provide one each. `PG16_UPPER` selects finite log N2 ≥ −0.6. `PG16_LOG_INF` records both infinity signs. The [quality masks](quality.md#abundances-and-plasma) distinguish diagnostic intervals, eligible inputs and final validity. |
 | C20 | [Six methods and their combination](curti20.md) use the corrected lines. The development recipe divides [S II] by Hα for O3S2. Compare the original Hβ definition separately. Preserve the individual solutions even where errors prevent a weighted combination. |
@@ -83,11 +107,29 @@ as a byte with 1 for membership. The Python reader exposes Boolean arrays.
 | Photoionisation | Fit each eligible spatial bin once per method. The [combined product](combined-models.md) keeps the signed flags at the front, the fitted parameters in shared images and separate HII and SF aperture fits in the manifest. |
 | EW | [The continuum calculation](../src/sigmango/ew.py) uses the observed Hα flux, binned velocities, explicit redshift table and rest vacuum window 6557.6–6571.6 Å. It converts the window for an air axis. `CONT_HA_NPIX` counts finite samples per bin in a signed 32- or 64-bit image. `PROXY_EWHA` is the continuum EW. The optional R-band comparison produces the separate `PSEUDO_EWHA` estimator. |
 
-The abundance cut is inclusive at 7.63 and 9.23 for D16, PG16, M13 and
-PP04. N2S2-N06 uses the first real root and no abundance cut. Its formula
-uses [N II] and [S II]. Its historical validity mask additionally requires
-positive Hα. M13 uses N2 from −1.6 to −0.2 and O3N2 from −1.1 to 1.7.
-PP04 uses N2 from −2.5 to −0.3 and O3N2 up to 1.9.
+Schema 0.17 applies the [final abundance cut](gas-hdu-review.md#shared-abundance-cut)
+of 7.63 ≤ 12 + log₁₀(O/H) ≤ 9.23 after the following calibration
+limits. This selection includes resolved C20 maps. The original
+aperture, direct-method and photoionisation calculations are separate.
+
+Since schema 0.12, [D16](gas-hdu-review.md#d16-calibration-range)
+uses 7.76 through 9.24. Since 0.13, the [PG16 S calibration](gas-hdu-review.md#pg16-calibration-range)
+uses 7.12 through 8.72. Use `gas.view("O_H_PG16_SCAL")` and
+`gas.masks["O_H_PG16_SCAL_VALID"]` for all versions. Earlier files
+retain the 7.63–9.23 cut for each method until its range changed.
+Since 0.14, [N2S2-N06](gas-hdu-review.md#n2s2-n06-calibration-range)
+requires finite positive corrected [N II] and both [S II] lines.
+Keep the unique real root only for 7.05 < 12 + log₁₀(O/H) < 9.25.
+Earlier masks also required positive finite Hα and applied no abundance
+cut. From 0.15, [M13](gas-hdu-review.md#m13-calibration-ranges)
+uses −1.6 < N2 < −0.2 and −1.1 < O3N2 < 1.7.
+The N2 calibration loses sensitivity near −0.4. Retain
+values up to the exclusive upper limit of −0.2. Earlier files and
+the original aperture calibration include the index endpoints.
+From 0.16, [PP04](gas-hdu-review.md#pp04-calibration-ranges) uses
+−2.5 < N2 < −0.3 for the cubic fit and −1 < O3N2 < 1.9 for the
+linear fit. Earlier files and the original aperture calibration
+use −2.5 ≤ N2 ≤ −0.3 or O3N2 ≤ 1.9 with an extra 7.63–9.23 cut.
 
 The [coverage check](../src/sigmango/coverage.py) requires the wavelength
 to fall inside the fitted GAS range and both native flux and error images

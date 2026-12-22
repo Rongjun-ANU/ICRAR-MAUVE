@@ -8,8 +8,9 @@ from astropy.io import fits
 import numpy as np
 from scipy.interpolate import interp1d
 
-from ..io.inputs import require_file
+from ..io.inputs import check_fit_header, require_file
 from ..io.provenance import digest
+from ..surveys.mauve import NGIST_VERSION
 
 
 SSP = re.compile(r"[ME]ch1\.30Z([mp])([0-9.]+)T([0-9.]+)_iT[mp][0-9.]+(.*)\.fits$")
@@ -221,6 +222,50 @@ def light_to_r(weights, ml, luminosity, means):
     return ratio, fractions
 
 
+def _mc_ratio(inputs, sfh, shape, ids, ml, luminosity, means):
+    """Convert each nGIST MC_ITER_i independently using the central fit's SSP grid."""
+    path = inputs.get("sfh_weights_mc")
+    count = sfh.get("MC_PPXF", 0)
+    if path is None or count < 2:
+        return None, {}
+    central = fits.getheader(inputs["sfh_weights"], 0)
+    with fits.open(path, mode="readonly", memmap=True) as hdus:
+        header = hdus[0].header
+        check_fit_header(header, sfh, path)
+        for key in ("NAGES", "NMETAL", "NALPHA", "RUN_ID", "VELSCALE"):
+            if key in central and key in header and central[key] != header[key]:
+                raise ValueError(f"MC {key} differs from the central SFH fit")
+        if [h.name for h in hdus[1:]] != [f"MC_ITER_{i}" for i in range(count)]:
+            raise ValueError("MC_ITER sequence disagrees with SFH.MC_PPXF")
+        draws = np.full((count, shape[0]), np.nan)
+        for i, hdu in enumerate(hdus[1:]):
+            if not isinstance(hdu, fits.BinTableHDU) or hdu.columns.names != ["WEIGHTS_MC"]:
+                raise ValueError(f"Expected a WEIGHTS_MC table in {hdu.name}")
+            weights = np.asarray(hdu.data["WEIGHTS_MC"], dtype=float)
+            if weights.ndim == 1 and shape[1] == 1:
+                weights = weights[:, None]
+            if weights.shape != shape:
+                raise ValueError(f"{hdu.name} dimensions disagree with the central SFH fit")
+            usable = (np.isfinite(weights).all(axis=1) & (weights >= 0).all(axis=1)
+                      & (weights > 0).any(axis=1))
+            if usable.any():
+                draws[i, usable], _ = light_to_r(weights[usable], ml, luminosity, means)
+    # Follow the nGIST percentile convention on M/L itself. A failed draw
+    # in one bin does not invalidate the realisation in the other bins.
+    n = np.isfinite(draws).sum(axis=0)
+    bins = np.unique(ids)
+    eligible = bins[n[bins] >= 2]
+    metadata = dict(usable_per_bin=n.tolist(), iterations=count, used=0)
+    if not eligible.size:
+        return None, metadata
+    low, high = np.nanpercentile(draws[:, eligible], [16, 84], axis=0)
+    errors = np.full(shape[0], np.nan)
+    errors[eligible] = (high - low) / 2.
+    metadata.update(used=int(np.isfinite(draws[:, eligible]).any(axis=1).sum()),
+                    estimator="(P84 - P16) / 2")
+    return errors, metadata
+
+
 def mass_to_light(inputs, config, bins):
     general, sfh = config["GENERAL"], config["SFH"]
     velocity = float(config["PREPARE_SPECTRA"]["VELSCALE"])
@@ -238,9 +283,16 @@ def mass_to_light(inputs, config, bins):
     # The reference rounds the lookup table to float32 before multiplication.
     mapped = np.full(bins.shape, np.nan, dtype=np.float32)
     mapped[valid] = ratio[ids]
+    errors, mc = _mc_ratio(inputs, sfh, w.shape, ids, ml, luminosity, means)
+    mapped_err = None
+    if errors is not None:
+        mapped_err = np.full(bins.shape, np.nan)
+        mapped_err[valid] = errors[ids]
     info.update(galaxy_velscale=velocity, template_velscale=velocity / 2,
                 redshift=redshift, lmin=sfh["LMIN"], lmax=sfh["LMAX"], mdeg=sfh["MDEG"],
+                ngist_version=NGIST_VERSION, method=sfh["METHOD"], regul=sfh.get("REGUL"), fixed=sfh.get("FIXED"),
+                spec_mask=sfh.get("SPEC_MASK"), mc=mc, mc_requested=sfh.get("MC_PPXF", 0),
                 norm_temp=sfh["NORM_TEMP"], ngist_revision=NGIST_REVISION, weight_rows=len(w),
                 max_fraction_residual=float(np.max(np.abs(fractions.sum(axis=1) - 1.))),
                 grid=keys, prepared_means=means.tolist())
-    return mapped, info
+    return mapped, mapped_err, info

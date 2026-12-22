@@ -157,17 +157,17 @@ def stellar_checks(product, archive, saved, baseline):
     previous = {v["name"].upper(): v for v in baseline["archive_vs_fresh"]["hdus"]}
     checked = {}
     for key, expected in saved.items():
-        actual = compare_image(archive[key].data, product.images[key])
+        actual = compare_image(archive[key].data, product.view(key))
         match_residual(key, actual, expected)
         prior = previous[key]
         if (prior["different_finite"], prior["different_support"], prior["max_abs"]) != (
                 actual["different"], 0, actual["max_abs"]):
             raise ValueError(f"Residual against P0 changed in {key}")
         checked[key] = dict(actual, unit=archive[key].header["BUNIT"])
-    valid = np.isfinite(product.images["LOGMSTAR"])
-    if (not np.array_equal(product.masks["STELLAR_MASS_VALID"], valid)
+    valid = np.isfinite(product.view("LOG_MSTAR"))
+    if (int(valid.sum()) != product.metadata["integrated"]["mass_spaxels"]
             or product.metadata["ebv_error_source"] is not None
-            or product.masks["STELLAR_EBV_ERR_USED"].any()):
+            or ("STELLAR_EBV_ERR_USED" in product.masks and product.masks["STELLAR_EBV_ERR_USED"].any())):
         raise ValueError("Stellar support or reddening error changed")
     return dict(comparisons=checked, valid_mass=int(valid.sum()), ebv_errors=False)
 
@@ -218,7 +218,7 @@ def reference(root, rows, records, index, files):
                     item = stellar_checks(product, archive, saved, baseline[tag])
                     if variant == "regular":
                         regular = product.provenance["inputs"]
-                        magnitude = product.images["MAGNITUDE_R_UNCORRECTED"]
+                        magnitude = product.view("MAG_R_OBS")
                     else:
                         refit = product.provenance["inputs"]
                         if (refit["binning_config"] != regular["config"]

@@ -12,7 +12,7 @@ import numpy as np
 
 from sigmango import Layout, Run, read_fresh
 from sigmango.io.development import development_layout
-from sigmango.io.fresh import PROFILE, write_product
+from sigmango.io.fresh import GAS_INTERNAL_FIELDS, PROFILE, write_product
 from sigmango.io.inputs import CHECKOUT
 from sigmango.io.provenance import digest, fingerprint
 from sigmango.io.schema import load_schema
@@ -168,7 +168,7 @@ def central_check(fit):
 
 
 def fits_check(root, band, maps, layers, scratch):
-    """Trial the nine images alongside the unchanged P5.18 gas HDUs in scratch."""
+    """Trial the nine images alongside the retained P5.18 gas HDUs in scratch."""
     run = Run("IC3392", band)
     path = Layout.from_workspace(run, root).build_dir(BASELINE) / "manifest.json"
     receipt = json.loads((root / "work" / BASELINE / "models.json").read_text())
@@ -190,7 +190,8 @@ def fits_check(root, band, maps, layers, scratch):
                   stream, allow_nan=False)
     reopened = read_fresh(manifest, "gas")
     for name, data in gas.images.items():
-        exact(name, data, reopened.images[name])
+        internal = name in GAS_INTERNAL_FIELDS and name not in reopened.images
+        exact(name, data, layers[name] if internal else reopened.images[name])
     quality = [name for name in info["quality"] if name in maps]
     if set(quality) != {"PYQZ_VALID", "PYQZ_FLAG"}:
         raise ValueError("Wrong pyqz flag placement")

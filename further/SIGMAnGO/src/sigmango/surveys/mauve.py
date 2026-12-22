@@ -4,7 +4,8 @@ from dataclasses import dataclass
 import re
 
 
-BRANCHES = {"8900": "v3tk_v7.6.8", "7000": "v3tk_v7.6.8_7000"}
+NGIST_VERSION = "7.6.8"
+BRANCHES = {"8900": f"v3tk_v{NGIST_VERSION}", "7000": f"v3tk_v{NGIST_VERSION}_7000"}
 SFH_DEGREES = {("8900", "regular"): 23, ("7000", "regular"): 12, ("7000", "SFH16"): 16}
 PHANGS_NATIVE = {"NGC4254", "NGC4321", "NGC4535"}
 
@@ -13,6 +14,7 @@ MAP_NAMES = {
     "spatial_binning": ("spatial_binning_maps",),
     "sfh_maps": ("sfh_maps",),
     "sfh_weights": ("sfh_weights", "sfh-weights"),
+    "sfh_weights_mc": ("sfh_weights_mc", "sfh-weights_mc"),
     "gas_bin": ("gas_bin_maps", "bin_maps"),
     "mask": ("mask",),
     "continuum": ("cont_cube", "CONTcube"),

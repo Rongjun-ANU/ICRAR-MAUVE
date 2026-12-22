@@ -18,6 +18,15 @@ from ..surveys.mauve import Run, check_name
 SCHEMA_PATH = CHECKOUT / "schemas/products.yaml"
 
 
+def imported_gas_name(name):
+    """Translate physical fields from frozen inputs once. Never resolve user lookups here."""
+    if name == "O_H_PG16":
+        return "O_H_PG16_SCAL"
+    if name == "O_H_PG16_VALID":
+        return "O_H_PG16_SCAL_VALID"
+    return name
+
+
 @dataclass(frozen=True)
 class Field:
     name: str
@@ -49,6 +58,22 @@ class Field:
         return np.where(mask, data, np.nan)
 
 
+@dataclass(frozen=True)
+class StellarLayout:
+    """The native stellar layout has no stored quality masks."""
+    version: str
+    additions: dict[str, dict]
+    aliases: dict[str, str]
+    quality: tuple = ()
+
+    @property
+    def measurements(self):
+        return tuple(self.additions)
+
+    def expected(self, with_mc):
+        return [k for k in self.measurements if with_mc or k != "ML_R_ERR"]
+
+
 @dataclass
 class Schema:
     version: str
@@ -57,6 +82,7 @@ class Schema:
     additions: dict[str, dict]
     provenance: dict[str, str]
     layouts: dict[tuple[str, str], dict[str, Field]]
+    native_stellar: StellarLayout
 
     def resolve(self, run: str, family: str, name: str, extver: int = 1) -> Field:
         """A blank primary is distinct from EW's named primary image."""
@@ -129,8 +155,18 @@ def _expand(rule, axes, types, band):
 
 def load_schema(path: Path = SCHEMA_PATH) -> Schema:
     spec = yaml.load(Path(path).read_text(encoding="utf8"), Loader=ConfigLoader)
+    native = spec["native_stellar"]
+    measurements = {}
+    for key, kind in native["measurements"].items():
+        style = spec["types"][kind]
+        measurements[key] = dict(unit=style["unit"], physical_unit=style.get("physical", style["unit"]),
+                                 scale=style.get("scale", "linear"), dtype=style.get("dtype", "float64"))
+    aliases = native["aliases"]
+    if (set(aliases) & measurements.keys() or len(set(aliases.values())) != len(aliases)
+            or set(aliases.values()) - measurements.keys() or "ML_R_ERR" not in measurements):
+        raise ValueError("Invalid native stellar field mapping")
     schema = Schema(spec["version"], spec["legacy_version"], spec["masks"], spec["additions"],
-                    spec["provenance"], {})
+                    spec["provenance"], {}, StellarLayout(native["version"], measurements, aliases))
     for run, config in spec["runs"].items():
         axes = {name: values.split() for name, values in spec["axes"].items()}
         axes["line"] = config.get("lines", "").split()

@@ -12,6 +12,7 @@ from scripts.check_combined_models import FLAGS
 from sigmango import Layout, Run, plan_run, read_fresh
 from sigmango.io.inputs import CHECKOUT
 from sigmango.io.provenance import digest, fingerprint
+from sigmango.io.schema import imported_gas_name
 from sigmango.metallicity.curti20 import METHODS
 from sigmango.nebular.lines import spatial_bins
 from sigmango.pipeline import sources
@@ -96,13 +97,14 @@ def test_flags_and_mask_algebra(saved, band):
     codes = {"NII_HA_BPT", "SII_HA_BPT", "NII_BPT", "SII_BPT", "COMBINED_C20_METHOD",
              "COMBINED_C20_NMETHOD", *(f"C20_{k}_NROOT" for k in METHODS)}
     assert check_masks.BOOLEAN <= masks.keys()
-    assert set(info["quality"]) == masks.keys() | FLAGS | codes | check_masks.additions(band)
+    assert set(map(imported_gas_name, info["quality"])) == masks.keys() | FLAGS | codes | check_masks.additions(band)
     assert len(masks) == (119 if band == "7000" else 142)
     assert len(info["quality"]) == (156 if band == "7000" else 181)
     assert set(info["order"]) - set(info["quality"]) == set(info["order"][len(info["quality"]):])
     for index, (name, entry) in enumerate(row["fields"].items(), 1):
-        assert entry == dict(hdu=index, **quality_inventory.distribution(name, images[name]))
-        assert sum(entry["counts"].values()) == row["pixels"] == images[name].size
+        values = images[imported_gas_name(name)]
+        assert entry == dict(hdu=index, **quality_inventory.distribution(name, values))
+        assert sum(entry["counts"].values()) == row["pixels"] == values.size
 
     for line in gas.metadata["coverage"]["lines"]:
         valid = ~masks[line + "_UNUSABLE"]
@@ -176,7 +178,7 @@ def test_control_record_and_reconstruction_from_leading_hdus(saved, band):
     info = products[band + ".gas"]["fields"]
     assert row["hdu"] == check_masks.check_headers(manifest, band, gas)
     assert len(row["hdu"]) == (30 if band == "7000" else 32)
-    states = check_masks.original_states({key: gas.images[key] for key in info})
+    states = check_masks.original_states({key: gas.images[key] for key in map(imported_gas_name, info)})
     assert len(states) == 146 and row["original_true"] == {k: int(v.sum()) for k, v in states.items()}
     check_masks.check_invariants(gas.images)
     assert row["solvers"] == {k: info[k]["counts"] for k in check_masks.solver_flags(band)}
@@ -184,8 +186,8 @@ def test_control_record_and_reconstruction_from_leading_hdus(saved, band):
     inf = gas.images["PG16_LOG_INF"] == 1
     assert row["positive_infinity"] == inf.sum() == (1813 if band == "7000" else 1824)
     assert (gas.images["HB4861_FLUX_CORR"][inf] == 0).all()
-    assert not np.any(inf & (gas.masks["BALMER"] | gas.masks["O_H_PG16_VALID"]))
-    assert not np.isfinite(gas.images["O_H_PG16"][inf]).any()
+    assert not np.any(inf & (gas.masks["BALMER"] | gas.masks["O_H_PG16_SCAL_VALID"]))
+    assert not np.isfinite(gas.images["O_H_PG16_SCAL"][inf]).any()
     for key in check_masks.solver_flags(band):
         flag = gas.images[key]
         assert flag.dtype.name == "int16"

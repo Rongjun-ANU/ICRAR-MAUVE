@@ -12,8 +12,10 @@ from scripts.check_fresh import compare_ew
 from scripts.fresh_control import control_source, halpha_control, quality_control
 from sigmango.metallicity.curti20 import METHODS
 from sigmango import Layout, Run, read_fresh
+from sigmango.io.development import development_layout
 from sigmango.io.inputs import CHECKOUT
 from sigmango.io.provenance import digest
+from sigmango.io.schema import imported_gas_name, load_schema
 from sigmango.pipeline import sources
 
 
@@ -70,11 +72,15 @@ def test_verified_products_and_independent_control_results(band):
     assert gas.provenance["sources"] == sources()
     assert len(gas.images) == checks["gas_images"] and len(ew.images) == checks["ew_images"]
     assert len(checks["outside_selection"]) == 14
-    for name, support in checks["outside_selection"].items():
+    schema = load_schema()
+    layout_names = development_layout(schema, band, "gas").targets
+    for field, support in checks["outside_selection"].items():
+        name = imported_gas_name(field)
         outside = ~(gas.masks["HII"] | gas.masks["SF"])
         assert np.count_nonzero(np.isfinite(gas.images[name]) & outside) == support["outside_regions"] > 0
         for region in ("HII", "SF"):
-            assert checks["controls"][name + "_" + region]["different"] == 0
+            source = next(k for k, target in layout_names.items() if target == name and k.endswith("_" + region))
+            assert checks["controls"][source]["different"] == 0
             assert np.isnan(gas.view(name, region)[~gas.masks[name + "_VALID"]]).all()
     assert ("OII7318_FLUX_CORR" in gas.images) == (band == "8900")
     assert not any("SIII906" in name or "BR24" in name for name in gas.images)

@@ -1,4 +1,4 @@
-"""Synthetic observed MUSE cubes for the legacy Bessell-R estimator."""
+"""Synthetic MUSE cubes for the variance-based Bessell-R estimator."""
 
 import gzip
 import json
@@ -79,14 +79,24 @@ def test_phangs_fixed_precedes_native_and_supports_either_compression(tmp_path, 
 
 
 @pytest.mark.parametrize("stat_status", ["missing", "shape_mismatch"])
-def test_totals_use_all_photometry_and_scatter_uses_only_bin_members(tmp_path, stat_status):
+def test_missing_or_misaligned_stat_is_an_error(tmp_path, stat_status):
+    from sigmango.stellar.photometry import compute_photometry
+
+    path = tmp_path / "stat.fits.gz"
+    data = flat([[1., 3.]])
+    grid = cube(path, data, None if stat_status == "missing" else data[:, :, :1])
+    with pytest.raises(ValueError, match="STAT"):
+        compute_photometry(path, np.zeros((1, 2)), grid)
+
+
+def test_valid_flux_without_usable_stat_keeps_photometry_and_has_no_error(tmp_path):
     from sigmango.stellar.photometry import compute_photometry
 
     layout = Layout.from_workspace(Run("IC3392", "8900"), tmp_path)
     layout.cubes.mkdir(parents=True)
     path = layout.cubes / "IC3392_DATACUBE_FINAL_WCS_Pall_mad_red_v3tk.fits.gz"
     data = flat([[2., 6., 12., 4.], [0., -2., np.nan, np.inf]])
-    stat = None if stat_status == "missing" else data[:, :1, :]
+    stat = np.full_like(data, np.nan)
     grid = cube(path, data, stat)
     bins = np.array([[1001., 1001., -1., 9.], [1001., 4., np.nan, 9.]])
     images, meta = compute_photometry(observed_cube(layout, []), bins, grid, row_block_size=1)
@@ -98,11 +108,10 @@ def test_totals_use_all_photometry_and_scatter_uses_only_bin_members(tmp_path, s
     np.testing.assert_equal(images["PHOT_BIN_VALID"], [[1, 1, 0, 1], [0, 0, 0, 0]])
     assert not images["PHOT_USE_STAT"].any()
     expected = np.float32(-2.5 * np.log10(4. * coefficients().sum()))
-    error = np.float32(2.5 / np.log(10.) * .5)
     nan = np.nan
     np.testing.assert_equal(images[MAG], [[expected, expected, nan, expected], [nan] * 4])
-    np.testing.assert_equal(images[MAG + "_ERR"], [[error, error, nan, 0.], [nan] * 4])
-    assert not meta["has_stat"] and meta["stat_status"] == stat_status
+    assert np.isnan(images[MAG + "_ERR"]).all()
+    assert meta["has_stat"] and meta["missing_stat_bins"] == 2
     assert meta["total_flux_uncorrected"] == pytest.approx(
         24. * coefficients().sum() * 3631e-23, rel=1e-13, abs=0.)
     assert meta["total_flux_unit"] == "erg s-1 cm-2 Hz-1"
@@ -121,9 +130,8 @@ def test_stat_preference_is_per_bin_with_its_own_count_and_zero_is_valid(tmp_pat
     np.testing.assert_equal(images["PHOT_USE_STAT"], [[1, 1, 1, 0, 0, 1]])
     c = coefficients()
     from_stat = np.float32(2.5 / np.log(10.) * np.sqrt((4. + 5.) * (c**2).sum()) / 2. / (4. * c.sum()))
-    scatter = np.float32(2.5 / np.log(10.) * .5)
-    np.testing.assert_equal(images[MAG + "_ERR"], [[from_stat] * 3 + [scatter] * 2 + [0.]])
-    assert meta["stat_pixels"] == 3 and meta["stat_bins"] == 2 and meta["scatter_bins"] == 1
+    np.testing.assert_equal(images[MAG + "_ERR"], [[from_stat] * 3 + [np.nan] * 2 + [0.]])
+    assert meta["stat_pixels"] == 3 and meta["stat_bins"] == 2 and meta["missing_stat_bins"] == 1
 
 
 def test_ao_gap_renormalizes_flux_and_variance_by_retained_flux_support(tmp_path):
@@ -146,7 +154,7 @@ def test_ao_gap_renormalizes_flux_and_variance_by_retained_flux_support(tmp_path
     var = np.sum(c**2 * np.maximum(stat[:, 0, 0], 0.)) / support**2
     assert images[MAG][0, 0] == np.float32(-2.5 * np.log10(maggies))
     assert images[MAG + "_ERR"][0, 0] == np.float32(2.5 / np.log(10.) * np.sqrt(var) / maggies)
-    assert np.isnan(images[MAG][0, 1]) and images[MAG + "_ERR"][0, 2] == 0.
+    assert np.isnan(images[MAG][0, 1]) and np.isnan(images[MAG + "_ERR"][0, 2])
     np.testing.assert_equal(images["PHOT_VALID"], [[1, 0, 1, 1]])
     np.testing.assert_equal(images["PHOT_USE_STAT"], [[1, 0, 0, 1]])
     assert meta["strict_allfinite_pixels"] == 2 and meta["accepted_support_pixels"] == 3

@@ -171,7 +171,9 @@ def read_cube(d, cube):
         raw = {k: tuple(np.where(keep, bin_mean(x, bins, preserve_missing=True), np.nan) for x in pair)
                for k, pair in inherited.items()}
         velocity = np.where(keep, bin_mean(image(g["V_STARS2"]), bins, preserve_missing=True), np.nan)
-        corrected = correct_resolved_lines({k: raw[k] for k in LINE_NAMES}, velocity, settings)[2]
+        # Reproduce the archived BPT offsets with the original Balmer errors.
+        corrected = correct_resolved_lines({k: raw[k] for k in LINE_NAMES}, velocity, settings,
+                                           balmer_covariance=False)[2]
         regions = select_regions(raw, corrected, cut=settings.cut, noise=settings.noise).masks
         for region in REGIONS:
             if not np.array_equal(regions[region], np.isfinite(image(g["HB4861_FLUX_CORR_"+region]))):

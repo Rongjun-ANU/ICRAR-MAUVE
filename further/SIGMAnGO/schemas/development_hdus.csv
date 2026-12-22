@@ -121,7 +121,7 @@ run,family,index,section,extname,dtype,bunit,scale,physical_unit,preview_coverag
 7000,gas,119,measurement,SFR_HA,float64,M_sun/yr,linear,M_sun/yr,SOURCE,NaN,HALPHA_SFR_CORR
 7000,gas,120,measurement,LOG_SIGMA_SFR,float64,1,log10,M_sun/yr/kpc2,SOURCE,NaN,LOGSFR_SURFACE_DENSITY
 7000,gas,121,measurement,O_H_D16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_D16_HII|O_H_D16_SF
-7000,gas,122,measurement,O_H_PG16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_PG16_HII|O_H_PG16_SF
+7000,gas,122,measurement,O_H_PG16_SCAL,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_PG16_HII|O_H_PG16_SF
 7000,gas,123,measurement,O_H_N2S2_N06,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2S2_N06_HII|O_H_N2S2_N06_SF
 7000,gas,124,measurement,O_H_O3N2_M13,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3N2_M13_HII|O_H_O3N2_M13_SF
 7000,gas,125,measurement,O_H_N2_M13,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2_M13_HII|O_H_N2_M13_SF
@@ -368,7 +368,7 @@ run,family,index,section,extname,dtype,bunit,scale,physical_unit,preview_coverag
 8900,gas,148,measurement,SFR_HA,float64,M_sun/yr,linear,M_sun/yr,SOURCE,NaN,HALPHA_SFR_CORR
 8900,gas,149,measurement,LOG_SIGMA_SFR,float64,1,log10,M_sun/yr/kpc2,SOURCE,NaN,LOGSFR_SURFACE_DENSITY
 8900,gas,150,measurement,O_H_D16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_D16_HII|O_H_D16_SF
-8900,gas,151,measurement,O_H_PG16,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_PG16_HII|O_H_PG16_SF
+8900,gas,151,measurement,O_H_PG16_SCAL,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_PG16_HII|O_H_PG16_SF
 8900,gas,152,measurement,O_H_N2S2_N06,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2S2_N06_HII|O_H_N2S2_N06_SF
 8900,gas,153,measurement,O_H_O3N2_M13,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_O3N2_M13_HII|O_H_O3N2_M13_SF
 8900,gas,154,measurement,O_H_N2_M13,float64,1,12+log10,O/H,HII_OR_SF,NaN,O_H_N2_M13_HII|O_H_N2_M13_SF

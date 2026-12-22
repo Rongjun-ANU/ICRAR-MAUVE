@@ -33,6 +33,8 @@ def example(tmp_path):
         "HALPHA_SFR_CORR_SF": [2., nan, 6., nan],
         "O_H_D16_HII": [8.1, 8.2, nan, nan],
         "O_H_D16_SF": [8.1, nan, 8.3, nan],
+        "O_H_PG16_HII": [8.4, 8.5, nan, nan],
+        "O_H_PG16_SF": [8.4, nan, 8.6, nan],
         "NII_BPT": [1, 1, 2, -1], "SII_BPT": [1, 1, 1, 0],
         "PYQZ_FLAG_HII": [91537, 0, -99, -99],
         "PYQZ_FLAG_SF": [91537, -99, 8, -99],
@@ -80,6 +82,8 @@ def test_one_flag_and_one_measurement_per_quantity(example):
         np.testing.assert_equal(hdus["NB_VALID"].data, [[1, 0, -99, -99]])
         np.testing.assert_equal(hdus["NII_K25_VALID"].data, [[1, 1, 0, 0]])
         np.testing.assert_equal(hdus["O_H_D16"].data, [[8.1, 8.2, 8.3, np.nan]])
+        np.testing.assert_equal(hdus["O_H_PG16_SCAL"].data, [[8.4, 8.5, 8.6, np.nan]])
+        assert "O_H_PG16" not in hdus
         assert np.signbit(hdus["HA6562_FLUX_CORR"].data[0, 1])
         np.testing.assert_equal(hdus["SFR_HA"].data, [[1., 2., 3., 4.]])
         np.testing.assert_equal(hdus["SIGMA_SFR"].data, [[2., 4., 6., 8.]])

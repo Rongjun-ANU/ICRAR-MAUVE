@@ -148,6 +148,8 @@ def test_full_model_inputs_are_independent_of_regions_and_fit_success():
     raw["OI6300"] = (np.full((1, 6), 10.), np.ones((1, 6)))
     bins = np.array([[0., 1., 2., 3., 4., np.nan]])
     masks, ha = gas_layers(bins, np.array([0, 0, 0, 0, 1, 0]), raw, corrected, cut=3., noise=20.)
+    np.testing.assert_equal(masks["KEEP"], [[1, 1, 1, 1, 0, 1]])
+    np.testing.assert_equal(masks["VALID_BIN"], [[1, 1, 1, 1, 1, 0]])
     assert ha[0, 1] == 20.
     assert masks["UPPER"][0, 1] and masks["NONHII"][0, 1]
     assert not (masks["HII"][0, 1] or masks["SF"][0, 1])

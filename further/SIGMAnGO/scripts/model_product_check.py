@@ -7,7 +7,7 @@ from astropy.io import fits
 
 from sigmango import Layout, Run, read_fresh
 from sigmango.io.development import development_layout
-from sigmango.io.fresh import PROFILE, write_product
+from sigmango.io.fresh import GAS_INTERNAL_FIELDS, PROFILE, write_product
 from sigmango.io.provenance import digest
 from sigmango.io.schema import load_schema
 from sigmango.models.inputs import NOT_EVALUATED
@@ -43,7 +43,8 @@ def trial_product(root, band, scratch, layers, maps, *, method, recipe, gate, fl
                   stream, allow_nan=False)
     reopened = read_fresh(manifest, "gas")
     for name, data in gas.images.items():
-        exact(name, data, reopened.images[name])
+        internal = name in GAS_INTERNAL_FIELDS and name not in reopened.images
+        exact(name, data, layers[name] if internal else reopened.images[name])
     quality = [name for name in info["quality"] if name in maps]
     if set(quality) != set(flags):
         raise ValueError(f"Wrong {method} flag placement")

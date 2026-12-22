@@ -81,7 +81,7 @@ def _gas(d, alias, p, bins):
         values = dict(sfr=sfr, log_sfr=float(np.log10(sfr)) if sfr > 0 else None,
                       luminosity=float(p.images["L_HA"][used].sum(dtype=np.float64)))
         cat.result(d, key, "halpha", "HA-1", values, source=["SFR_HA", "L_HA"], settings=settings,
-                   diagnostics=dict(substituted=int((used & p.masks["SUBSTITUTED"]).sum()), integrated_error=None))
+                   diagnostics=dict(substituted=int((used & p.view("SUBSTITUTED")).sum()), integrated_error=None))
         if region == "total":
             continue
         common = selected & p.masks["MODEL_RAW_INPUT_OK"]

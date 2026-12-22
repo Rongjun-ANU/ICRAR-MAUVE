@@ -71,18 +71,20 @@ def _fit(value, *, status=None, **diagnostics):
 
 
 def _classical(lines):
-    maps, flags = optical.abundances(lines)
+    # Reproduce the original aperture recipe, including its M13 and PP04 indices.
+    maps, flags = optical.abundances(lines, legacy_m13=True, legacy_pp04=True, apply_final_cut=False)
     results = {}
     for key, result in maps.items():
         tag = key.removeprefix("O_H_")
-        method = tag.replace("_", "-")
+        # The integrated catalogue uses the method ID PG16 for the S calibration.
+        method = "PG16" if tag == "PG16_SCAL" else tag.replace("_", "-")
         needed = ct.SPEC["strong_lines"][method]
         missing = [k for k in needed if not np.isfinite(lines[k][0].item())]
         signs = [k for k in LINE_NAMES if k in needed and lines[k][0].item() <= 0]
         status = "no_flux" if missing else "no_solution"
         value = result.item()
-        # The original total does not apply the spatial 7.63–9.23 abundance
-        # window or a detection threshold. Only N06 requires positive N and S.
+        # Totals omit resolved abundance windows and detection thresholds.
+        # Only N06 requires positive N and S. The summed Balmer pair passed earlier.
         if tag == "N2S2_N06" and not flags[tag + "_INPUT_OK"].item():
             value = None
         if tag in optical.RANGES and not flags[tag + "_IN_RANGE"].item():
@@ -98,7 +100,7 @@ def _curti(lines, d16):
     # enclosing 7.63–9.23 interval preserves its nearest root, including for
     # the priors which the spatial solver would otherwise replace with 8.69.
     target = np.clip(d16, 7.63, 9.23) if d16 is not None else curti20.ZERO
-    images = curti20.calculate(lines, target, o3s2_balmer="HB4861")
+    images = curti20.calculate_v1(lines, target, o3s2_balmer="HB4861")
     results = {}
     for tag in curti20.METHODS:
         name = tag + "-C20"
@@ -120,7 +122,7 @@ def _curti(lines, d16):
                     input_ok=images["C20_" + tag + "_INPUT_OK"].item())
         item["values"]["o_h_err"] = error
         results[name] = item
-    combined = _fit(images["O_H_COMBINED_C20"].item(), formal_error=_finite(images["COMBINED_C20_FORMAL_ERR"].item()),
+    combined = _fit(images["O_H_COMBINED_C20"].item(), formal_error=_finite(images["COMBINED_C20_IVAR_ERR"].item()),
                     scatter=_finite(images["COMBINED_C20_SCATTER"].item()))
     combined["values"].update(o_h_err=_finite(images["O_H_COMBINED_C20_ERR"].item()),
                               n_methods=images["COMBINED_C20_NMETHOD"].item(),

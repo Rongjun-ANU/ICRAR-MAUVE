@@ -9,6 +9,7 @@ import numpy as np
 
 from sigmango import Layout, Run, read_fresh
 from sigmango.io.provenance import digest
+from sigmango.io.schema import imported_gas_name
 
 
 def distribution(name, data):
@@ -34,7 +35,8 @@ def inventory(manifest, family):
             if hdu.header["SECTION"] != section:
                 raise ValueError(f"Unexpected section for {hdu.name}")
             if section == "quality":
-                entry = distribution(hdu.name, product.images[hdu.name])
+                key = imported_gas_name(hdu.name) if family == "gas" else hdu.name
+                entry = distribution(hdu.name, product.images[key])
                 if entry["dtype"] != hdu.data.dtype.name:
                     raise ValueError(f"Unexpected stored type for {hdu.name}")
                 fields[hdu.name] = dict(hdu=index, **entry)

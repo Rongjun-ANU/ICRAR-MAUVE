@@ -52,7 +52,7 @@ def _integrated(flux, luminosity, mass):
                 luminosity_spaxels=int((np.isfinite(luminosity) & (luminosity > 0)).sum()))
 
 
-def calculate_mass(phot, ml, ebv, ebv_err, grid, settings):
+def calculate_mass(phot, ml, ebv, ebv_err, grid, settings, *, ml_err=None):
     """Keep the original float32 lookup precision before applying the attenuation."""
     mag = phot["MAGNITUDE_R_UNCORRECTED"]
     err = phot["MAGNITUDE_R_UNCORRECTED_ERR"]
@@ -71,6 +71,12 @@ def calculate_mass(phot, ml, ebv, ebv_err, grid, settings):
     mass = luminosity * ml
     valid = np.isfinite(mass) & (mass > 0)
     sigma_log = np.where(valid, .4 * sigma_mag, np.nan)
+    if ml_err is not None:
+        if ml_err.shape != mag.shape or np.any(ml_err < 0) or np.isinf(ml_err).any():
+            raise ValueError("Invalid or unaligned stellar M/L uncertainties")
+        sigma_ml = np.divide(ml_err, ml.astype(float) * np.log(10.),
+                             out=np.full(mag.shape, np.nan), where=valid)
+        sigma_log = _quadrature(sigma_log, sigma_ml)
     sigma_mass = np.abs(mass) * np.log(10.) * sigma_log
     geom = pixel_geometry(grid, settings)
     density = mass / geom["area_kpc2"] * geom["inclination_factor"]
@@ -87,22 +93,29 @@ def calculate_mass(phot, ml, ebv, ebv_err, grid, settings):
                   L_R=luminosity, L_R_ERR=luminosity * np.log(10.) * (.4 * sigma_mag),
                   LOGMSTAR=log_mass, LOGMSTAR_ERR=sigma_log,
                   LOGMASS_SURFACE_DENSITY=log_density, LOGMASS_SURFACE_DENSITY_ERR=log_density_err)
+    if ml_err is not None:
+        images["ML_R_ERR"] = ml_err.astype(float, copy=False)
     meta = dict(geometry=geom, projected_only=settings.inclination_deg is None,
                 k_r=float(coeff), distance_modulus=float(distance_modulus),
                 integrated=_integrated(flux, luminosity, mass))
     return images, meta
 
 
-def compute_stellar(inputs, config, bins, grid, settings):
-    from .photometry import compute_photometry
+def compute_stellar(inputs, config, bins, grid, settings, *, projection=None):
+    from .photometry import _bin_photometry, compute_photometry
 
-    ml, preparation = mass_to_light(inputs, config, bins)
+    ml, ml_err, preparation = mass_to_light(inputs, config, bins)
     ebv, err, error_source = read_attenuation(inputs["sfh_maps"], bins.shape, grid)
-    phot, calibration = compute_photometry(inputs["observed_cube"], bins, grid,
-                                          row_block_size=settings.row_block_size)
+    if projection is None:
+        phot, calibration = compute_photometry(inputs["observed_cube"], bins, grid,
+                                              row_block_size=settings.row_block_size)
+    else:
+        arrays, calibration = projection
+        calibration = calibration.copy()
+        phot = _bin_photometry(bins, *arrays, calibration)
     if calibration["filter"] != settings.filter or calibration["effective_um"] != settings.effective_um:
         raise ValueError("Stellar attenuation and R-band filter disagree")
-    images, meta = calculate_mass(phot, ml, ebv, err, grid, settings)
+    images, meta = calculate_mass(phot, ml, ebv, err, grid, settings, ml_err=ml_err)
     total = calibration["total_flux_uncorrected"]
     meta["integrated"].update(
         magnitude_r_uncorrected=float(-2.5 * np.log10(total / 3631e-23)) if total > 0 else None,

@@ -11,9 +11,10 @@ import numpy as np
 from sigmango import Galaxy, Layout, Run, read_fresh
 from sigmango.ew import compute_ew
 from sigmango.io.development import development_layout
+from sigmango.io.fresh import GAS_REDDENING_NAMES
 from sigmango.io.inputs import CHECKOUT, SII_LOOKUP
 from sigmango.io.provenance import digest, fingerprint
-from sigmango.io.schema import load_schema
+from sigmango.io.schema import imported_gas_name, load_schema
 from sigmango.nebular.lines import spatial_bins
 from sigmango.pipeline import sources
 
@@ -28,13 +29,16 @@ from .reference_pairs import load_selection
 def predicted(product, layout, name):
     """Translate each key at the point where the control captured it."""
     field = layout.legacy.get(name)
-    key = layout.targets.get(name, name)
+    key = layout.targets.get(name, imported_gas_name(name))
+    key = GAS_REDDENING_NAMES.get(key, key)
     if field is not None and field.selection:
         values = product.view(key, field.selection)
         return values.astype(field.dtype) if key in product.masks else values
     if name.startswith("NE_SII"):
         values = product.view(key)
         return values.astype(field.dtype) if key in product.masks else values
+    if key in ("HA_SFR_INPUT", "UPPER", "SUBSTITUTED"):
+        return product.view(key)
     if name.startswith("O_H_") and key + "_VALID" in product.masks:
         return np.where(product.masks[key + "_VALID"], product.images[key], np.nan)
     return product.images[key]
@@ -82,7 +86,7 @@ def compare(root, band, build, controls, graph, recipe):
     replay = original_recipe(gas)
     with np.load(controls / f"{band}-halpha.npz", allow_pickle=False) as data:
         for key in data.files:
-            control[key] = compare_image(data[key], predicted(gas, layout, key))
+            control[imported_gas_name(key)] = compare_image(data[key], predicted(gas, layout, key))
     with np.load(controls / f"{band}-gas.npz", allow_pickle=False) as data:
         for key in data.files:
             if "C20" in key:
@@ -98,7 +102,7 @@ def compare(root, band, build, controls, graph, recipe):
     bins, grid = spatial_bins(file("spatial_binning"))
     old, plasma = check_plasma(gas, archive.coverage, controls / f"{band}-gas.npz", layout, bins)
     historical = {key: compare_image(archive.legacy(key), predicted(replay if "C20" in key else old, layout, key))
-                  for key, target in layout.targets.items() if target in gas.images}
+                  for key, target in layout.targets.items() if GAS_REDDENING_NAMES.get(target, target) in gas.images}
     published = {key: compare_image(archive.legacy(key), predicted(gas, layout, key))
                  for key in historical if "C20" in key}
     historical.update({key: compare_image(archive.mask[key], gas.masks[key])
@@ -117,7 +121,7 @@ def compare(root, band, build, controls, graph, recipe):
     coordinates = {k: sky_check(grid, v.grid, bins.shape, bins) for k, v in (("gas", gas), ("ewha", ew))}
     magnitude = fits.getdata(file("mass_reference"), "MAGNITUDE_R_UNCORRECTED")
     if "stellar" in record["settings"]:
-        derived = read_fresh(manifest, "stellar").images["MAGNITUDE_R_UNCORRECTED"]
+        derived = read_fresh(manifest, "stellar").view("MAG_R_OBS")
         if compare_image(magnitude, derived)["different"]:
             raise ValueError("Regular R photometry disagrees with the control")
         magnitude = derived

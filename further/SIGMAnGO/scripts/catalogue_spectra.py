@@ -21,7 +21,7 @@ def strong(d, aid, source, spec, *, member=False):
         fits["O3N2-M13"] = ap.m13(spec)
     settings = dict(driver_sha256=DRIVER, calculation_sha256=digest(integrated.__file__),
                     order="raw sums then one Balmer correction", dust="Calzetti", rv=4.05, intrinsic=2.86)
-    legacy = dict(curti20.recipe(), id="SFRZ-C20-HB-1", o3s2_denominator="HB4861",
+    legacy = dict(curti20.recipe_v1(), id="SFRZ-C20-HB-1", o3s2_denominator="HB4861",
                   prior="Nearest finite integrated D16, otherwise 8.69",
                   errors="Independent corrected errors, H-beta counted twice in O3S2")
     weights = {}
@@ -47,8 +47,8 @@ def revised_c20(d, aid, source, spec, prior):
                     order="raw sums then one Balmer correction")
     if spec.state == "ready":
         pairs = {k: tuple(np.array([[v]], float) for v in pair) for k, pair in spec.corrected.items()}
-        maps = curti20.calculate(pairs, prior)
-        revised = curti20.recipe()
+        maps = curti20.calculate_v1(pairs, prior)
+        revised = curti20.recipe_v1()
         revised_weights = {}
         for tag in (*curti20.METHODS, "COMBINED"):
             base = "O_H_" + tag + "_C20"
@@ -60,7 +60,7 @@ def revised_c20(d, aid, source, spec, prior):
             if tag == "COMBINED":
                 values.update(n_methods=maps["COMBINED_C20_NMETHOD"].item(),
                               dominant=maps["COMBINED_C20_METHOD"].item())
-                diag.update(weights=revised_weights, formal_error=integrated._finite(maps["COMBINED_C20_FORMAL_ERR"].item()),
+                diag.update(weights=revised_weights, formal_error=integrated._finite(maps["COMBINED_C20_IVAR_ERR"].item()),
                             scatter=integrated._finite(maps["COMBINED_C20_SCATTER"].item()))
                 if len(revised_weights) != values["n_methods"]:
                     raise ValueError("Different revised contributors")

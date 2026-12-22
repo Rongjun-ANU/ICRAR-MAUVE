@@ -8,6 +8,7 @@ import numpy as np
 BPT_LINES = ("HA6562", "HB4861", "NII6583", "OIII5006", "SII6716", "SII6730")
 BPT_POSITIONS = ("CENTRE", "LEFT", "RIGHT", "DOWN", "UP", "STABLE")
 BPT_CODES = tuple(f"{line}_BPT_{pos}" for line in ("NII", "SII") for pos in BPT_POSITIONS)
+BPT_MASKS = ("BPT_CASES", "NII_BPT_PAIR")
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,111 @@ def _diagram(classifier, horizontal, vertical, detected, name, diagnostics):
     return centre, stable, pair, code
 
 
-def select_regions(raw, corrected, *, cut=3., noise=20.):
+def scheme1_domain(cases, nii_centre, nii_stable, nii_pair, sii_centre, sii_stable):
+    """Scheme 1 requires the Balmer case gate and a class at both centres."""
+    return (cases & (nii_pair | (nii_stable == 3)) & (nii_centre > 0)
+            & (sii_stable > 0) & (sii_centre > 0))
+
+
+def scheme2_domain(nii_centre, nii_stable, nii_pair, sii_stable):
+    """The scheme 2 classified domain can include Balmer non-detections."""
+    nii_sf = (nii_centre == 1) | (nii_centre == 2)
+    return ((nii_pair & nii_sf) | (nii_stable == 3)) & (sii_stable > 0)
+
+
+def sfr_upper(sfr_ha, hii):
+    """Flag every finite Hα SFR outside scheme 2 HII for upper-limit treatment."""
+    return np.isfinite(sfr_ha) & ~hii
+
+
+def _bpt_axes(corr, ratio_errors, floor_errors, detected):
+    """Unmasked geometry used by the two region schemes, including weak lines."""
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        doublet = (corr["SII6716"][0] + corr["SII6730"][0],
+                   np.sqrt(corr["SII6716"][1]**2 + corr["SII6730"][1]**2))
+        y = _log_ratio(corr["OIII5006"], corr["HB4861"])
+        xn = _log_ratio(corr["NII6583"], corr["HA6562"])
+        xs = _log_ratio(doublet, corr["HA6562"])
+        if ratio_errors is not None:
+            use = ratio_errors.active
+            xn[1][use] = ratio_errors.nii
+            xs[1][use] = ratio_errors.sii
+            y[1][use] = ratio_errors.oiii
+        if floor_errors is not None:
+            if detected is None:
+                raise ValueError("BPT floor errors require individual line detections")
+            use = floor_errors.active
+            ha, hb, n, o, s1, s2 = (detected[j] for j in BPT_LINES)
+            if use.shape != ha.shape or np.any(use & ~(ha & hb)):
+                raise ValueError("Invalid Balmer detections for BPT floor errors")
+            if ratio_errors is not None and np.any(use & ratio_errors.active):
+                raise ValueError("Overlapping positive and zero reddening BPT selections")
+            # A weak line can still enter HII or HII+COMP. Preserve the
+            # historical offset for an axis without a detected measurement.
+            for axis, err, required in ((xn, floor_errors.nii, n[use]),
+                                        (xs, floor_errors.sii, s1[use] & s2[use]),
+                                        (y, floor_errors.oiii, o[use])):
+                if (err.shape != required.shape or not np.array_equal(np.isnan(err), ~required)
+                        or not np.isfinite(err[required]).all() or np.any(err < 0.)):
+                    raise ValueError("Inconsistent BPT floor errors and line detections")
+                axis[1][use] = np.where(required, err, axis[1][use])
+    return xn, xs, y
+
+
+def measured_bpt_ratios(corrected, detected, *, ratio_errors=None, floor_errors=None):
+    """Return log ratio and error in dex for NII/Hα, SII/Hα and OIII/Hβ.
+
+    A missing line masks only the corresponding numerical measurement.
+    Do not use these detection-selected values for the region geometry.
+    """
+    shape = detected["HA6562"].shape
+    corr = {key: _pair(corrected[key], shape) for key in BPT_LINES}
+    axes = _bpt_axes(corr, ratio_errors, floor_errors, detected)
+    ha, hb, n, o, s1, s2 = (detected[j] for j in BPT_LINES)
+
+    def measured(axis, use):
+        value, error = axis
+        valid = use & np.isfinite(value) & np.isfinite(error)
+        return np.where(valid, value, np.nan), np.where(valid, error, np.nan)
+
+    return measured(axes[0], ha & n), measured(axes[1], ha & s1 & s2), measured(axes[2], hb & o)
+
+
+def bpt_selections(corrected, good, bad, *, ratio_errors=None, floor_errors=None, detected=None):
+    """Shared BPT calculation for measured lines and saved, full-precision pairs."""
+    shape = good["HA6562"].shape
+    corr = {key: _pair(corrected[key], shape) for key in BPT_LINES}
+    balmer = good["HA6562"] & good["HB4861"]
+    # The four legacy cases explicitly test good and bad for NII and OIII.
+    # For SII the two alternatives exhaust all pixels, even missing samples.
+    cases = balmer & (good["NII6583"] | bad["NII6583"]) & (good["OIII5006"] | bad["OIII5006"])
+    diagnostics = {"BPT_CASES": cases}
+    for errors in (ratio_errors, floor_errors):
+        if errors is not None and (errors.active.shape != shape or np.any(errors.active & ~balmer)):
+            raise ValueError("BPT ratio errors require a matching Balmer selection")
+    # Earlier schemas test GOOD, which can include zero fit errors.
+    gates = good if detected is None else detected
+    ha, hb, n2, o3, s1, s2 = (gates[key] for key in BPT_LINES)
+    xn, xs, y = _bpt_axes(corr, ratio_errors, floor_errors, detected)
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        n, ns, pair, nii = _diagram(_nii, xn, y, ha & hb & n2 & o3, "NII", diagnostics)
+        s, ss, _, sii = _diagram(_sii, xs, y, ha & hb & s1 & s2 & o3, "SII", diagnostics)
+    diagnostics["NII_BPT_PAIR"] = pair
+
+    nii_sf = (n == 1) | (n == 2)
+    classified1 = scheme1_domain(cases, n, ns, pair, s, ss)
+    sf = classified1 & nii_sf & (s == 1)
+    # Scheme 2 uses offset stability directly for the classified domain.
+    # Only its HII subset requires the Balmer and non-Balmer case gate.
+    classified2 = scheme2_domain(n, ns, pair, ss)
+    hii = cases & pair & (n == 1) & (ss == 1)
+    masks = dict(BALMER=balmer, SF=sf, HII=hii, NONSF=classified1 & ~sf,
+                 NONHII=classified2 & ~hii, UNCLASSIFIED1=balmer & ~classified1,
+                 UNCLASSIFIED2=balmer & ~classified2)
+    return masks, {"NII_BPT": nii, "SII_BPT": sii}, diagnostics
+
+
+def select_regions(raw, corrected, *, cut=3., noise=20., ratio_errors=None, floor_errors=None):
     """Classify aligned line pairs after spatial bin collapse and footprint masking.
 
     Both inputs map each BPT line to (flux, uncertainty). Pass the diagnostic
@@ -111,37 +216,18 @@ def select_regions(raw, corrected, *, cut=3., noise=20.):
     """
     shape = np.shape(raw["HA6562"][0])
     raw = {key: _pair(raw[key], shape) for key in BPT_LINES}
-    corr = {key: _pair(corrected[key], shape) for key in BPT_LINES}
     qc = {key: line_quality(*pair, cut=cut, noise=noise) for key, pair in raw.items()}
-    ha, hb, n2, o3, s1, s2 = (qc[key] for key in BPT_LINES)
-    balmer = ha.good & hb.good
-    # The four legacy cases explicitly test good and bad for NII and OIII.
-    # For SII the two alternatives exhaust all pixels, even missing samples.
-    cases = balmer & (n2.good | n2.bad) & (o3.good | o3.bad)
-    diagnostics = {"BPT_CASES": cases}
-    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-        doublet = (corr["SII6716"][0] + corr["SII6730"][0],
-                   np.sqrt(corr["SII6716"][1]**2 + corr["SII6730"][1]**2))
-        y = _log_ratio(corr["OIII5006"], corr["HB4861"])
-        n, ns, pair, nii = _diagram(_nii, _log_ratio(corr["NII6583"], corr["HA6562"]),
-                                    y, balmer & n2.good & o3.good, "NII", diagnostics)
-        s, ss, _, sii = _diagram(_sii, _log_ratio(doublet, corr["HA6562"]),
-                                y, balmer & s1.good & s2.good & o3.good, "SII", diagnostics)
-    diagnostics["NII_BPT_PAIR"] = pair
-
-    nii_sf = (n == 1) | (n == 2)
-    classified1 = cases & (pair | (ns == 3)) & (n > 0) & (ss > 0) & (s > 0)
-    sf = classified1 & nii_sf & (s == 1)
-    # Scheme 2 uses offset stability directly for the classified domain.
-    # Only its HII subset requires the Balmer and non-Balmer case gate.
-    classified2 = ((pair & nii_sf) | (ns == 3)) & (ss > 0)
-    hii = cases & pair & (n == 1) & (ss == 1)
-    use = np.where(balmer, corr["HA6562"][0], np.maximum(noise, raw["HA6562"][0]))
-    masks = dict(BALMER=balmer, SF=sf, HII=hii, NONSF=classified1 & ~sf,
-                 NONHII=classified2 & ~hii, UNCLASSIFIED1=balmer & ~classified1,
-                 UNCLASSIFIED2=balmer & ~classified2, UPPER=ha.bad | (ha.good & hb.bad),
+    good = {key: flags.good for key, flags in qc.items()}
+    bad = {key: flags.bad for key, flags in qc.items()}
+    detected = None if floor_errors is None else {key: flags.detected for key, flags in qc.items()}
+    masks, classes, diagnostics = bpt_selections(corrected, good, bad, ratio_errors=ratio_errors,
+                                               floor_errors=floor_errors, detected=detected)
+    balmer = masks["BALMER"]
+    use = np.where(balmer, np.asarray(corrected["HA6562"][0], dtype=np.float64),
+                   np.maximum(noise, raw["HA6562"][0]))
+    masks.update(UPPER=bad["HA6562"] | (good["HA6562"] & bad["HB4861"]),
                  SUBSTITUTED=~balmer & np.isfinite(use))
-    return Regions(masks, {"NII_BPT": nii, "SII_BPT": sii}, qc, use, diagnostics)
+    return Regions(masks, classes, qc, use, diagnostics)
 
 
 def surface_density(sfr_ha, *, area_kpc2, inclination_factor):

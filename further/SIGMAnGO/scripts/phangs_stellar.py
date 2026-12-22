@@ -10,18 +10,15 @@ import platform
 from tempfile import TemporaryDirectory
 import time
 
-import numpy as np
-
-from sigmango import Layout, Run, plan_run
+from sigmango import Layout, Run, __version__, plan_run
 from sigmango.config import StellarSettings, read_inclination
 from sigmango.geometry import check_grid
-from sigmango.io.development import development_layout
 from sigmango.io.fresh import PROFILE, write_product
 from sigmango.io.inputs import checked_directory, read_config
 from sigmango.io.provenance import digest
 from sigmango.io.schema import load_schema
 from sigmango.nebular.lines import spatial_bins
-from sigmango.pipeline import _inputs, _stellar_layout, sources
+from sigmango.pipeline import _inputs, sources
 from sigmango.stellar import mass, photometry, templates
 from sigmango.surveys.mauve import PHANGS_NATIVE, SFH_DEGREES
 
@@ -31,35 +28,13 @@ from .matrix_inputs import label
 
 def project(path, grid, shape, settings):
     """Use the same projection and support cut as compute_photometry before any bin averaging."""
-    meta = dict(filter=settings.filter, effective_um=settings.effective_um, has_stat=False,
-                stat_status="missing", stat_bunit="", assumed_units=[], total_flux_unit="erg s-1 cm-2 Hz-1",
-                data_unit="1e-20 erg s-1 cm-2 Angstrom-1", stat_unit="1e-40 erg2 s-2 cm-4 Angstrom-2",
-                min_filter_support_fraction=photometry._MIN_SUPPORT, row_block_size=settings.row_block_size,
-                variance_model="independent spectral samples and spaxels",
-                scatter_fallback="sample standard error, zero for a singleton")
-    arrays = photometry._photometry(path, grid, shape, settings.row_block_size, meta)
-    return arrays, meta
+    return photometry.project_cube(path, grid, shape, settings.row_block_size)
 
 
 def calculate(plan, bins, grid, settings, shared):
-    """Apply the native fit-specific calculations. The observation is shared, the bins need not match."""
-    paths = plan.inputs
-    config, _ = read_config(paths["config"], plan.run)
-    ml, preparation = mass.mass_to_light(paths, config, bins)
-    ebv, err, error_source = mass.read_attenuation(paths["sfh_maps"], bins.shape, grid)
-    arrays, calibration = shared
-    calibration = calibration.copy()
-    phot = photometry._bin_photometry(bins, *arrays, calibration)
-    images, meta = mass.calculate_mass(phot, ml, ebv, err, grid, settings)
-    total = calibration["total_flux_uncorrected"]
-    meta["integrated"].update(
-        magnitude_r_uncorrected=float(-2.5 * np.log10(total / photometry._F0)) if total > 0 else None,
-        photometry_spaxels=int(phot["PHOT_VALID"].sum()),
-        mass_bins=int(np.unique(bins[images["STELLAR_MASS_VALID"]]).size))
-    meta.update(photometry=calibration, templates=preparation, ebv_error_source=error_source,
-                spatial_bin_source="spatial_binning.BINID", spatial_file=paths["spatial_binning"].name,
-                ebv_file=paths["sfh_maps"].name)
-    return images, meta
+    """Use the same stellar calculation as the standalone builder."""
+    config, _ = read_config(plan.inputs["config"], plan.run)
+    return mass.compute_stellar(plan.inputs, config, bins, grid, settings, projection=shared)
 
 
 def shared_source(root, plans, transfer):
@@ -87,7 +62,7 @@ def build(root, cube, build_id, transfer):
     schema = load_schema()
     source = sources()
     driver = digest(Path(__file__))
-    runtime = dict(python=platform.python_version(), **{k: version(k) for k in
+    runtime = dict(sigmango=__version__, python=platform.python_version(), **{k: version(k) for k in
                    ("numpy", "astropy", "scipy", "ppxf", "speclite")})
     first, sky = spatial_bins(plans[0].inputs["spatial_binning"])
     print(f"Projecting {path.name} once for {len(plans)} stellar fits", flush=True)
@@ -114,7 +89,7 @@ def build(root, cube, build_id, transfer):
                       sources=source, runtime=runtime, shared_projection=dict(driver="scripts/phangs_stellar.py",
                       driver_sha256=driver, transfer=transfer.name, receipts=hashes))
         images, meta = calculate(plan, bins, grid, settings, shared)
-        layout = _stellar_layout(development_layout(schema, label(run), "stellar"))
+        layout = schema.native_stellar
         dest = plan.manifest.parent
         dest.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".fresh-", dir=dest.parent) as folder:

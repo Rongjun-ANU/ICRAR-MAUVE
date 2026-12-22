@@ -89,6 +89,17 @@ def plan_run(layout: Layout, build: str, modules: list[str] | None = None) -> Ru
                 path = source_path(layout, role, resources, plan.notes)
                 if role == "sfh_weights" and config is not None:
                     check_weights(path, config["SFH"])
+                    draws = config["SFH"].get("MC_PPXF", 0)
+                    if type(draws) is not int or draws < 0:
+                        raise ValueError("Expected a nonnegative integer SFH.MC_PPXF")
+                    if draws >= 2:
+                        try:
+                            mc = source_path(layout, "sfh_weights_mc", resources, plan.notes)
+                        except FileNotFoundError:
+                            plan.notes.append("MC weights unavailable. Stellar errors exclude M/L.")
+                        else:
+                            plan.inputs["sfh_weights_mc"] = mc
+                            stages["stellar"] += ("sfh_weights_mc",)
             plan.inputs[role] = path
         except (OSError, ValueError, KeyError, TypeError, AttributeError, EOFError,
                 yaml.YAMLError) as error:

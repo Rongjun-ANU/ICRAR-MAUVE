@@ -10,7 +10,7 @@ measurements.
 | Measurement | Consequence for analysis |
 | --- | --- |
 | Summed spectra | Pixels repeating a bin share a fit. The formal errors omit their covariance. Assuming perfect correlation within each bin raises the four [IC3392 aperture](survey-catalogue.md#verification) Hα errors by factors of 2.16–2.29. Use this as a sensitivity check. The actual covariance remains unknown. |
-| Stellar mass | The [stellar fits](stellar.md) lack reddening errors. Formal errors hold M/L, distance and geometry fixed. Include these terms separately when comparing masses. Fits sharing R photometry are correlated. |
+| Stellar mass | Check [`EBVERR` and `MLERR`](stellar.md#primary-header). The reference fits lack reddening errors and MC weights. Formal errors propagate available terms and exclude distance, geometry and stellar modelling systematics. Fits sharing R photometry are correlated. |
 | Gas and EW | Blank raw gas units require an assumed flux scale of 10⁻²⁰ erg s⁻¹ cm⁻². Verify the scale before using absolute luminosities, SFR or EW. Require finite errors separately from fluxes. [Balmer error gaps](spatial-validation.md#line-coverage-and-uncertainty) affect 386,312 inherited pixels. |
 | pyqz | Of 86 [P6 model apertures](survey-catalogue.md#verification), 80 required [adaptive recovery](pyqz.md#integrated-calculation) and four had off-grid centres. Record the recovery and exclude invalid centres. Spatial fits use no adaptive recovery. |
 | NebulaBayes and JY22 | In P6, 33 of 86 lower pressure bounds are open. Preserve the bound direction and apply the [reliability flag](combined-models.md#select-a-result) for each parameter. All 86 JY22 fits returned finite values with minimum χ² above 25. Require `JY22_FIT_OK == 1` and inspect edge flags. |

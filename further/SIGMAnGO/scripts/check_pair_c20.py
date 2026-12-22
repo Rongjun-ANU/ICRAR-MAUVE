@@ -10,7 +10,7 @@ import numpy as np
 from sigmango.geometry import check_grid
 from sigmango.io.inputs import CHECKOUT
 from sigmango.io.provenance import digest, fingerprint
-from sigmango.metallicity.curti20 import METHODS, calculate
+from sigmango.metallicity.curti20 import METHODS, calculate_v1
 from sigmango.metallicity.strong_lines import abundances
 from sigmango.pipeline import sources
 from sigmango.regions import BPT_LINES
@@ -58,7 +58,7 @@ def check(project):
 
         lines = {k: (read(k + "_FLUX_CORR"), read(k + "_FLUX_ERR_CORR")) for k in BPT_LINES}
         metals, _ = abundances(lines)
-        old = calculate(lines, metals["O_H_D16"], o3s2_balmer="HB4861")
+        old = calculate_v1(lines, metals["O_H_D16"], o3s2_balmer="HB4861")
         dominant = "COMBINED_C20_METHOD"
         results = {dominant: compare_image(read(dominant), old[dominant])}
         for name in (*METHODS, "COMBINED"):

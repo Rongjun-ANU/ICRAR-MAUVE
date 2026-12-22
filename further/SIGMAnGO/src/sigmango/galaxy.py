@@ -16,7 +16,7 @@ from .io.export import export_region
 from .io.inputs import checked_directory, require_file
 from .io.legacy import celestial
 from .io.provenance import digest, fingerprint
-from .io.schema import load_schema
+from .io.schema import imported_gas_name, load_schema
 from .surveys.mauve import Run, check_name
 
 
@@ -149,12 +149,12 @@ class Galaxy:
                             PROVSHA=fingerprint(self.provenance), NQUALITY=info["quality"], SIGMTEST=True)
             if family == "gas":
                 identity.update(GASMIN=self.coverage.lower, GASMAX=self.coverage.upper, NSKIP=len(self.skipped))
-            if (tuple(h.name for h in hdus) != layout.order or hdus[0].data is not None
+            names = tuple(imported_gas_name(h.name) if family == "gas" else h.name for h in hdus)
+            if (names != layout.order or hdus[0].data is not None
                     or any(hdus[0].header.get(k) != v for k, v in identity.items())):
                 raise ValueError(f"Inconsistent {family} FITS identity or order")
             shape = hdus[1].shape
-            for hdu in hdus[1:]:
-                name = hdu.name
+            for name, hdu in zip(names[1:], hdus[1:]):
                 dtype, unit, _ = self._spec(name)
                 if (hdu.shape != shape or len(shape) != 2 or hdu.data.dtype.name != dtype
                         or hdu.header.get("BUNIT", "") != unit or hdu.ver != 1

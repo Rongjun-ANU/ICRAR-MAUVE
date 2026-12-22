@@ -151,9 +151,9 @@ def _verify_swaps(root, graph):
     return rejected
 
 
-def compare_run(root, build, label, graph, baseline, path):
+def compare_run(root, build, label, graph, baseline, path, *, build_workspace=None):
     run = _run(label)
-    manifest = Layout.from_workspace(run, root).build_dir(build) / "manifest.json"
+    manifest = Layout.from_workspace(run, build_workspace or root).build_dir(build) / "manifest.json"
     product = read_fresh(manifest, "stellar")
     record, metadata = product.provenance, product.metadata
     if (record["sources"] != sources() or Run(**record["run"]) != run or record["build"] != build
@@ -200,10 +200,12 @@ def compare_run(root, build, label, graph, baseline, path):
             inherited[hdu.name] = compare_image(hdu.data, native[hdu.name].data)
         for hdu in current[7:]:
             key = hdu.name.upper()
-            if new[key].header["BUNIT"] != hdu.header["BUNIT"]:
+            field = product.image_name(key)
+            unit = "mag" if field in ("MAG_R_CORR_ERR", "MAG_R_OBS_ERR") else hdu.header["BUNIT"]
+            if new[field].header["BUNIT"] != unit:
                 raise ValueError(f"Different BUNIT for {key}")
-            controls[key] = compare_image(hdu.data, product.images[key])
-            archive[key] = compare_image(old[key].data, product.images[key])
+            controls[key] = compare_image(hdu.data, product.images[field])
+            archive[key] = compare_image(old[key].data, product.images[field])
             p0 = next(row for row in branch["archive_vs_fresh"]["hdus"] if row["name"].upper() == key)
             if (archive[key]["different"] != p0["different_finite"] or archive[key]["coverage_changes"]
                     or archive[key]["max_abs"] != p0["max_abs"]):
@@ -212,12 +214,11 @@ def compare_run(root, build, label, graph, baseline, path):
         intermediate = {k: compare_image(value, product.images[k]) for k, value in extra.items()}
         compare_totals(expected, metadata["integrated"])
         supported = np.isfinite(current["LOGMSTAR"].data)
-        masks = product.masks
-        if (not np.array_equal(supported, masks["STELLAR_MASS_VALID"])
-                or not np.array_equal(masks["PHOT_BIN_VALID"], np.isfinite(current["MAGNITUDE_R_UNCORRECTED"].data))
-                or not np.array_equal(masks["PHOT_USE_STAT"], masks["PHOT_BIN_VALID"])
-                or metadata["ebv_error_source"] is not None or masks["STELLAR_EBV_ERR_USED"].any()
-                or int(masks["PHOT_VALID"].sum()) != metadata["photometry"]["phot_valid_pixels"]
+        if (not np.array_equal(supported, np.isfinite(product.view("LOG_MSTAR")))
+                or not np.array_equal(np.isfinite(product.view("MAG_R_OBS")),
+                                      np.isfinite(current["MAGNITUDE_R_UNCORRECTED"].data))
+                or metadata["photometry"]["missing_stat_bins"] or metadata["ebv_error_source"] is not None
+                or metadata["integrated"]["photometry_spaxels"] != metadata["photometry"]["phot_valid_pixels"]
                 or metadata["integrated"]["mass_bins"] != len(np.unique(bins[supported]))):
             raise ValueError("Incorrect stellar support or uncertainty flag")
     intermediate["prepared_means"] = _frozen_means(info, inputs)
@@ -232,7 +233,7 @@ def compare_run(root, build, label, graph, baseline, path):
                 photometry=metadata["photometry"], max_fraction_residual=info["max_fraction_residual"])
 
 
-def check(root, build, target):
+def check(root, build, target, *, build_workspace=None):
     graph, recipe = load_selection(root, INVENTORY, "20261214-v1")
     check_resources(root / "references/legacy-pipeline" / recipe["record"]["snapshot"])
     reference = root / "work" / ("P0-" + INVENTORY)
@@ -252,7 +253,8 @@ def check(root, build, target):
     runs = {}
     for label in LABELS:
         name, = [k for k in sums if k.startswith("mass/" + label + "/") and k.endswith(".fits")]
-        runs[label] = compare_run(root, build, label, graph, baseline, verified(name))
+        runs[label] = compare_run(root, build, label, graph, baseline, verified(name),
+                                  build_workspace=build_workspace)
         print(label, "verified", runs[label]["integrated"], flush=True)
 
     table_root = CHECKOUT.parent
@@ -278,14 +280,17 @@ def check(root, build, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, required=True)
+    parser.add_argument("--build-workspace", type=Path, help="Separate workspace holding temporary stellar builds")
     parser.add_argument("--build", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     root, out = args.workspace.resolve(strict=True), checked_directory(args.output)
-    if out.exists() or out.is_relative_to(CHECKOUT) or any(out.is_relative_to(root / name)
+    builds = args.build_workspace.resolve(strict=True) if args.build_workspace else root
+    if out.exists() or out.is_relative_to(CHECKOUT) or any(out.is_relative_to(parent / name)
+            for parent in (root, builds)
             for name in ("work/builds", "ngist", "references", "cubes", "products")):
         parser.error("Choose an unused private report directory outside the checkout, builds and inputs")
-    check(root, args.build, out)
+    check(root, args.build, out, build_workspace=builds)
 
 
 if __name__ == "__main__":

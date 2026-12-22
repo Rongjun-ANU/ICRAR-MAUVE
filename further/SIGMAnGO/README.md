@@ -15,6 +15,10 @@ the [native FITS review](docs/native-fits.md) and
 is a software release on GitHub. The frozen local candidate provides
 a comparison point while the native format is under review.
 
+New [stellar schema 0.2](docs/stellar.md#what-the-images-measure) files
+have 14 HDUs, or 15 when nGIST Monte Carlo weights support an R-band M/L
+uncertainty. `read_fresh` also opens the earlier 19-HDU stellar products.
+
 For the **local 0.1.0rc1 candidate**, start with the
 [clean installation and synthetic EW example](docs/installation.md).
 The [worked recipes](docs/recipes.md) cover private builds, integrated
@@ -107,7 +111,7 @@ Astropy and PyYAML. The tests also use pytest.
 
 | Module | Files selected in addition to CONFIG and native spatial binning |
 | --- | --- |
-| `stellar` | Observed cube, SFH maps and weights, R-band photometry table, inclination table, LSFs and templates |
+| `stellar` | Observed MUSE DATA and STAT, SFH maps and weights, optional SFH MC weights, R-band photometry table, inclination table, LSFs and templates |
 | `gas` | Original gas BIN measurements, mask, inclination table, pinned [S II] density lookup and Peng grid. Fitting also requires the [verified model packages](docs/model-compatibility.md). |
 | `ewha` | Original gas BIN measurements, continuum cube and redshift table for continuum Hα EW |
 
@@ -240,11 +244,52 @@ generates it. After changing the layout, run
 
 The independent `FRESH-1` builds include additional diagnostics.
 See the [quality guide](docs/quality.md#reproduce-the-inventory) for
-the seven private IC3392 files. The current gas files place 156 and
+the seven private IC3392 files. The saved gas files place 156 and
 181 quality images before the measurements at 7000 and 8900 Å.
-The [BPT classes](docs/quality.md#gas-classifications) retain the centre
-and all four error offsets. Use `HII` or `SF` directly for the original
-joint selections. Look up each driver name in the
+With the same coverage, gas schema 0.23 writes 45 and 54 quality images
+respectively, for totals of 140 and 165 HDUs including the primary.
+The [first two measurements](docs/gas-hdu-review.md#measurement-order)
+are `GAS_E_BV` and `GAS_E_BV_ERR` in magnitudes. Use those names with
+`read_fresh` for all gas versions. The [corrected lines](docs/gas-hdu-review.md#corrected-lines)
+follow in wavelength order. Each `<LINE>_FLUX_CORR` is immediately
+followed by `<LINE>_FLUX_ERR_CORR` since schema 0.19. For positive
+reddening, [corrected Hα and Hβ](docs/gas-hdu-review.md#corrected-flux-uncertainties)
+share a fractional error propagated from the two observed lines.
+For [detected pairs with zero reddening](docs/gas-hdu-review.md#detections-at-zero-reddening),
+apply the decrement floor to each paired Monte Carlo draw. The error
+for each Balmer line is the larger excursion from its measured flux
+to P16 or P84. Balmer non-detections retain the raw fit errors.
+At positive reddening, all three [BPT ratio errors](docs/gas-hdu-review.md#bpt-ratio-uncertainties)
+include the covariance from the shared decrement. The four offsets
+and both region definitions are unchanged.
+At detected zero reddening, the [gas manifest](docs/gas-hdu-review.md#exact-bpt-reconstruction)
+stores the Monte Carlo errors for the three ratios. Keep it with the
+FITS product. Use `gas.bpt_ratios()` for the measured log ratios and
+uncertainties in dex. Missing measurements give NaN.
+The [seven other strong-line maps](docs/gas-hdu-review.md#other-strong-line-metallicities)
+use NaN for rejected values. The reader recovers all 19 checks by name.
+The [D16 calibration interval](docs/gas-hdu-review.md#d16-calibration-range)
+is 7.76–9.24 inclusive. The [PG16 S calibration](docs/gas-hdu-review.md#pg16-calibration-range)
+uses `O_H_PG16_SCAL` with inclusive limits of 7.12–8.72. Use this name
+in the reader for every version. Resolved [N2S2_N06](docs/gas-hdu-review.md#n2s2-n06-calibration-range)
+requires positive finite corrected [N II] λ6583 and both [S II] lines
+and accepts only 7.05 < 12 + log₁₀(O/H) < 9.25.
+The resolved [M13 maps](docs/gas-hdu-review.md#m13-calibration-ranges)
+require −1.1 < O3N2 < 1.7 or −1.6 < N2 < −0.2 for their respective
+indices. The N2 map retains values near saturation at N2 ≳ −0.4.
+The resolved [PP04 maps](docs/gas-hdu-review.md#pp04-calibration-ranges)
+require −1 < O3N2 < 1.9 for the linear fit or −2.5 < N2 < −0.3 for
+the cubic fit. After each calibration, require
+[7.63 ≤ 12 + log₁₀(O/H) ≤ 9.23](docs/gas-hdu-review.md#shared-abundance-cut)
+for all resolved strong-line estimates, including C20. The primary and
+abundance headers record these limits in `SLZMIN` and `SLZMAX`.
+The file retains the six [individual C20 abundances](docs/gas-hdu-review.md#individual-c20-diagnostics)
+and their errors. The reader recovers all 17 individual quality fields.
+The [BPT calculation](docs/quality.md#gas-classifications) uses the centre
+and all four error offsets. The FITS file stores `NII_BPT`, `SII_BPT`,
+`HII` and `HII+COMP`. The reader reconstructs all 14 intermediate
+diagnostics. Use the matched nGIST file for `NII_HA_BPT` and `SII_HA_BPT`.
+Look up each driver name in the
 [original mask index](schemas/legacy_masks.csv). Check each method's
 inputs, calibration and solver flags separately.
 
@@ -262,14 +307,31 @@ The [coverage rules](src/sigmango/coverage.py) apply before the
 The [migration guide](docs/migration.md) describes the supported fields,
 the independent calculation check and the limits of archive coverage.
 
-Both files start with `KEEP`, `VALID_BIN`, `BALMER`, `NII_BPT`, `SII_BPT`,
-`HII`, `SF`, `NONHII`, `NONSF`, `UNCLASSIFIED1`, `UNCLASSIFIED2`, `UPPER`
-and `SUBSTITUTED`. Use names to select HDUs. The original classifications
+New gas files retain `KEEP` and `VALID_BIN` as independent internal checks.
+Use the [matched nGIST inputs](docs/quality.md#gas-footprint-and-detection)
+to inspect them. The first images are `BALMER`, `NII_BPT`, `SII_BPT`,
+`HII`, `HII+COMP` and `SFR_UPPER`. Use names to select HDUs. The original classifications
 keep their signed codes. New Boolean images use 1 for true and 0 for false.
+
+Treat every finite Hα SFR outside `HII` as an upper limit. This includes
+unclassified spaxels and Balmer non-detections. `SFR_UPPER` is zero for
+missing SFR. Require a finite `SFR_HA` as well as `HII` when selecting
+ordinary measurements. The [gas review](docs/gas-hdu-review.md)
+explains the selection and the zero-reddening assumption.
+
+The [scheme 1 mask](docs/quality.md#gas-classifications) has a single
+FITS name, `HII+COMP` since schema 0.3 and `SF` in earlier files. With
+`read_fresh`, both names select the same pixels in all layouts.
+The integrated aperture key remains `SF`. The reader reconstructs
+`NONHII`, `NONSF`, `UNCLASSIFIED1` and `UNCLASSIFIED2` as needed
+for region filters such as `gas.view("SIGMA_SFR", "UNCLASSIFIED1")`.
 
 - `MODEL_CORR_INPUT_OK` and `MODEL_RAW_INPUT_OK` identify retained pixels in
   valid bins with positive finite fluxes and errors in all six model lines.
-  They describe where a fit can be attempted, independently of HII and SF.
+  They describe where a fit can be attempted, independently of `HII` and `HII+COMP`.
+  Since gas schema 0.6, `gas.masks` recovers these selections from the signed
+  status images. Use `NB_VALID != -99` or `PYQZ_VALID != -99` for corrected
+  inputs and `JY22_VALID != -99` for observed inputs. Both include status 0.
   The [six-line input check](docs/model-inputs.md) explains shared bins,
   the order of pyqz random draws and the private comparison arrays.
   The [model package guide](docs/model-compatibility.md) shows how to
@@ -285,9 +347,15 @@ keep their signed codes. New Boolean images use 1 for true and 0 for false.
   mask for failed spatial calls. Its manifest retains the fits to
   the HII and SF aperture sums. The archive reader preserves the
   outcomes of the historical calculations.
-- Each available line has separate `GOOD` and `BAD` raw comparison masks
-  and the stricter `DETECTED`, `FAILED` and `UNUSABLE` states. For example,
-  `HA6562_UNUSABLE` includes a missing or nonpositive uncertainty.
+- Each covered emission line has one [detection flag](docs/quality.md#gas-footprint-and-detection).
+  Use `gas.view("HA6562_FLAG")` for Hα. Values are 1 for a detection,
+  0 for a usable non-detection and NaN for missing or invalid measurements.
+  The reader preserves all five earlier Boolean selections, including the
+  raw `GOOD` and `BAD` tests used in the Balmer and BPT calculations.
+- The [combined C20 estimate](docs/curti20.md#reading-the-product) has
+  four stored images, `O_H_COMBINED_C20`, `O_H_COMBINED_C20_ERR`,
+  `COMBINED_C20_SCATTER` and `COMBINED_C20_NMETHOD`. The reader recovers
+  the nine other diagnostics from the six individual abundance and error pairs.
 
 The science modules evaluate each property wherever the required
 inputs permit, independently of region. Select regions and apply

@@ -80,3 +80,23 @@ def test_no_supported_pixels_is_an_absent_integral():
     for kwargs in (dict(distance_mpc=0), dict(inclination_deg=92), dict(q0=0.), dict(row_block_size=-2)):
         with pytest.raises(ValueError):
             StellarSettings(**kwargs)
+
+
+def test_available_mc_and_ebv_terms_enter_both_mass_errors_independently():
+    data = photometry()
+    ml = np.full((1, 6), 2., dtype=np.float32)
+    ml_err = np.array([[np.nan, .4, 0., .2, .4, np.nan]])
+    ebv = np.zeros_like(ml)
+    ebv_err = np.array([[np.nan, .03, np.nan, np.nan, np.nan, np.nan]])
+    args = (data, ml, ebv, ebv_err, sky(), StellarSettings())
+    base, _ = calculate_mass(*args)
+    images, _ = calculate_mass(*args, ml_err=ml_err)
+    mag = np.hypot(.1, .03 * 3.433112)
+    expected = [[.04, np.hypot(.4 * mag, .4 / (2 * np.log(10.))), .04, .2 / (2 * np.log(10.)),
+                 np.nan, np.nan]]
+    for k in ("LOGMSTAR_ERR", "LOGMASS_SURFACE_DENSITY_ERR"):
+        np.testing.assert_allclose(images[k], expected)
+    for k in ("L_R_ERR", "MAGNITUDE_R_ERR", "FLUX_R_CORR_ERR", "LOGMSTAR"):
+        np.testing.assert_equal(images[k], base[k])
+    with pytest.raises(ValueError, match="M/L"):
+        calculate_mass(*args, ml_err=-ml_err)

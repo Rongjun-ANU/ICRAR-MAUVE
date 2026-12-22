@@ -127,3 +127,26 @@ def test_grid_metadata_and_bad_weights(tmp_path):
         hdus[1].header["LMIN"] = 5000
     with pytest.raises(ValueError, match="LMIN"):
         read_fit(path, sfh, "IC3392", 41.)
+
+
+def test_mc_converts_each_weight_vector_and_tracks_validity_per_bin(tmp_path):
+    from sigmango.stellar.templates import _mc_ratio
+
+    sfh = dict(LMIN=4800, LMAX=7000, MDEG=12, METHOD="ppxf", LIBRARY="miles/", LSF_TEMP="lsf",
+               SPEC_EMICLEAN=False, NORM_TEMP="LIGHT", TEMPLATE_SET="miles", MC_PPXF=3)
+    inputs = {"sfh_weights": tmp_path / "IC3392_sfh_weights.fits",
+              "sfh_weights_mc": tmp_path / "IC3392_sfh_weights_mc.fits"}
+    head = fits.Header({("HIERARCH " if len(k) > 8 else "") + k: v for k, v in sfh.items()})
+    fits.PrimaryHDU(header=head).writeto(inputs["sfh_weights"])
+    hdus = [fits.PrimaryHDU(header=head)]
+    samples = [[[1., 0.], [0., 1.]], [[.5, .5], [0., 0.]], [[.5, .5], [-1., 2.]]]
+    for n, rows in enumerate(samples):
+        col = fits.Column(name="WEIGHTS_MC", format="2D", array=rows)
+        hdus.append(fits.BinTableHDU.from_columns([col], name=f"MC_ITER_{n}"))
+    fits.HDUList(hdus).writeto(inputs["sfh_weights_mc"])
+    # Only the first bin has enough draws. Its middle weight vector
+    # converts to R-light fractions of 1/4 and 3/4.
+    args = ((2, 2), np.array([1, 0, 0]), np.array([1., 5.]), np.array([1., 6.]), np.array([1., 2.]))
+    sigma, meta = _mc_ratio(inputs, sfh, *args)
+    np.testing.assert_allclose(sigma, [1.02, np.nan])
+    assert meta["usable_per_bin"] == [3, 1] and meta["used"] == 3

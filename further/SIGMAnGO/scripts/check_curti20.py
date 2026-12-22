@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from sigmango.io.fresh import original_c20_prior
 from sigmango.metallicity import curti20
 from sigmango.regions import BPT_LINES
 
@@ -11,7 +12,9 @@ from sigmango.regions import BPT_LINES
 def original_recipe(gas):
     """Recompute the legacy Hβ denominator on the freshly measured lines only."""
     lines = {k: (gas.images[k + "_FLUX_CORR"], gas.images[k + "_FLUX_ERR_CORR"]) for k in BPT_LINES}
-    old = curti20.calculate(lines, gas.images["O_H_D16"], o3s2_balmer="HB4861")
+    old = curti20.calculate_v1(lines, original_c20_prior(gas.images, gas.schema), o3s2_balmer="HB4861")
+    # The original comparison driver records the historical field name.
+    old["COMBINED_C20_FORMAL_ERR"] = old["COMBINED_C20_IVAR_ERR"]
     masks = {k: v for k, v in old.items() if v.dtype == bool}
     return replace(gas, images=old, masks={**gas.masks, **masks}, metadata={"o3s2_denominator": "HB4861"})
 
@@ -47,7 +50,9 @@ def diagnostics(gas, bins):
     """Check the forward equations independently of the inverse solver and regional cuts."""
     m = gas.images
     recipe = gas.metadata["c20"]
-    if recipe != curti20.recipe() or recipe["o3s2_denominator"] != "HA6562":
+    expected = curti20.recipe_v1()
+    earlier = dict(expected, combination="inverse variance, formal error plus weighted RMS in quadrature")
+    if recipe not in (expected, earlier) or recipe["o3s2_denominator"] != "HA6562":
         raise ValueError("Unexpected C20 calibration")
     ha, hb, n, o, s1, s2 = [m[k + "_FLUX_CORR"] for k in
                              ("HA6562", "HB4861", "NII6583", "OIII5006", "SII6716", "SII6730")]
@@ -82,7 +87,7 @@ def diagnostics(gas, bins):
     np.testing.assert_allclose(mean[good], np.sum(np.where(used, values, 0.) * weights, axis=0)[good],
                                rtol=0, atol=1.e-14)
     np.testing.assert_allclose(m["O_H_COMBINED_C20_ERR"],
-                               np.hypot(m["COMBINED_C20_SCATTER"], m["COMBINED_C20_FORMAL_ERR"]),
+                               np.hypot(m["COMBINED_C20_SCATTER"], m["COMBINED_C20_IVAR_ERR"]),
                                rtol=1.e-14, atol=0)
     counts = {str(i): int((nmethod == i).sum()) for i in range(7)}
     return dict(methods=methods, counts=counts, supported_bins=int(np.unique(bins[good]).size),

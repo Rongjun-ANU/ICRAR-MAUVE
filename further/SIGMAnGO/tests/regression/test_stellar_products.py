@@ -63,16 +63,18 @@ def test_reference_fits_and_quick_table(accepted, label):
                       ("mag_R_obs", "magnitude_r_uncorrected"),
                       ("ML_R", "ml_r"), ("n_spax", "mass_spaxels"), ("n_bin", "mass_bins")):
         assert quick[name] == summary[key]
-    valid = stellar.masks["STELLAR_MASS_VALID"]
-    mass = np.sum(10. ** stellar.images["LOGMSTAR"][valid])
+    valid = np.isfinite(stellar.images["LOG_MSTAR"])
+    mass = np.sum(10. ** stellar.images["LOG_MSTAR"][valid])
     light = np.sum(stellar.images["L_R"][valid])
     np.testing.assert_allclose([np.log10(mass), np.log10(light), mass / light],
                                [quick["logMstar"], quick["logL_R"], quick["ML_R"]], rtol=0., atol=1.e-12)
     assert valid.sum() == quick["n_spax"]
     wiki = wiki_rows(CHECKOUT.parent, CHECKOUT / "new_redshifts")["IC3392"]
     assert all(quick[k] == value for k, value in wiki.items())
-    assert np.array_equal(np.isfinite(stellar.images["LOGMSTAR"]), stellar.masks["STELLAR_MASS_VALID"])
-    assert not stellar.masks["STELLAR_EBV_ERR_USED"].any()
+    assert not stellar.masks and len(stellar.images) == 13
+    assert stellar.metadata["ebv_error_source"] is None and "ML_R_ERR" not in stellar.images
+    np.testing.assert_allclose(stellar.images["LOG_MSTAR_ERR"][valid],
+                               .4 * stellar.images["MAG_R_CORR_ERR"][valid])
     assert layout.run.variant == stellar.provenance["run"]["variant"]
 
 
@@ -93,5 +95,5 @@ def test_stellar_pairings(accepted):
     assert table["logMstar"][0] != table["logMstar"][1]
     products = [read_fresh(Layout.from_workspace(_run(k), root).build_dir(build) / "manifest.json", "stellar")
                 for k in ("7000", "7000_SFH16")]
-    np.testing.assert_equal(*(p.masks["STELLAR_MASS_VALID"] for p in products))
+    np.testing.assert_equal(*(np.isfinite(p.images["LOG_MSTAR"]) for p in products))
     np.testing.assert_equal(*(p.images["L_R"] for p in products))

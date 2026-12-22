@@ -61,7 +61,7 @@ def compare(root, run, build, module, transfer):
     names = {row["sha256"] for row in records.values()}
     for key, entry in provenance["inputs"].items():
         if key in {"config", "binning_config", "observed_cube", "spatial_binning", "gas_bin", "continuum",
-                   "sfh_maps", "sfh_weights", "run_log", "mask"} and entry["sha256"] not in names:
+                   "sfh_maps", "sfh_weights", "sfh_weights_mc", "run_log", "mask"} and entry["sha256"] not in names:
             raise ValueError(f"Input not in transfer for {key}")
     path = Path("references/further") / run.branch / run.folder / f"{run.run_id}_{SUFFIX[module]}.fits"
     reference = require_file(root / path)
@@ -87,7 +87,7 @@ def compare(root, run, build, module, transfer):
             by_index = module == "ewha" and key == "OBS_HA6562_FLUX"
             if not by_index:
                 check_grid(h.header, product.grid)
-            actual = predicted(product, layout, key) if module == "gas" else product.images[key]
+            actual = predicted(product, layout, key) if module == "gas" else product.images[product.image_name(key)]
             expected = h.data
             diff = (compare_counts(expected, actual) if key == "CONT_HA_NPIX"
                     else compare_image(expected, actual))

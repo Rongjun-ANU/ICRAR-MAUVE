@@ -38,9 +38,11 @@ sigmango plan IC3392 --band 7000 --variant regular --module gas --module ewha --
 With approved inputs and dependencies, replace plan with build in each
 command. The IC3392_SFH16 folder supplies CONFIG, LOGFILE, SFH maps and
 weights. Match the ordinary CONFIG and spatial BINID, observed cube with
-flux density per Å, LSFs, templates, photometry and inclination in degrees.
+DATA flux density per Å and STAT variance, LSFs, templates, photometry
+and inclination in degrees. Supply the matching SFH Monte Carlo weights
+when available to include M/L uncertainties.
 Gas adds the native mask, inclination, lookup and grids to the ordinary
-inputs above. Expect IC3392_SFH16_stellar.fits (LOGMSTAR in dex relative to a solar mass)
+inputs above. Expect IC3392_SFH16_stellar.fits (`LOG_MSTAR` in dex relative to a solar mass)
 and IC3392_gas.fits plus IC3392_ewha.fits under their respective build IDs.
 Validate each module against its own manifest. If binning or weights disagree,
 recover the matching run. Never substitute the gas BIN_ID.

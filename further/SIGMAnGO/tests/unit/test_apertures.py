@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from scripts import integrated as it
+from scripts import catalogue_tables as ct, integrated as it
 from sigmango.metallicity import curti20
 from sigmango.models.inputs import LINE_NAMES
 from sigmango.nebular.extinction import correct_lines
@@ -73,9 +73,24 @@ def test_outside_spatial_range_retains_integrated_prior():
     spec = it.summed_spectrum(maps((100, 70, 286, 6, 35, 35)))
     results = it.strong_lines(spec)
     assert results["D16"]["values"]["o_h"] == pytest.approx(6.092842141610644, abs=2.e-14)
+    assert results["N2S2-N06"]["values"]["o_h"] < 7.05
+    assert results["PG16"]["values"]["o_h"] is not None
+    assert set(results) == set(ct.SPEC["strong_lines"]) | {"Combined-C20"}
     assert results["S2-C20"]["values"]["o_h"] == pytest.approx(8.45147553504529, abs=2.e-14)
     assert results["N2-M13"]["values"]["o_h"] is None
     assert results["N2-M13"]["diagnostics"]["status"] == "out_of_range"
+
+
+@pytest.mark.parametrize("index", [-1.6, -.2])
+def test_original_aperture_m13_keeps_inclusive_limits(index):
+    fits = it.strong_lines(it.summed_spectrum(maps((1., 1., 1., 10.**index, .5, .5))))
+    assert fits["N2-M13"]["values"]["o_h"] == pytest.approx(8.743 + .462 * index)
+
+
+def test_original_aperture_pp04_keeps_its_index_domains():
+    fits = it.strong_lines(it.summed_spectrum(maps((1., 10.**-3.7, 1., 10.**-2.5, .5, .5))))
+    assert fits["N2-PP04"]["values"]["o_h"] == pytest.approx(7.17)
+    assert fits["O3N2-PP04"]["values"]["o_h"] == pytest.approx(8.73 + .32 * 1.2)
 
 
 def test_legacy_denominator_and_combination():

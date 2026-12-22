@@ -157,8 +157,14 @@ def read_config(path: Path, run: Run, sections: tuple[str, ...] = ()) -> tuple[d
 def check_weights(path: Path, sfh: dict):
     """The archive stores the population fit metadata in the primary header."""
     header = fits.getheader(path, 0)
+    check_fit_header(header, sfh, path)
+
+
+def check_fit_header(header, sfh, path):
     for key in ("LMIN", "LMAX", "MDEG", "METHOD", "NORM_TEMP", "TEMPLATE_SET",
-                "LIBRARY", "LSF_TEMP", "SPEC_EMICLEAN"):
+                "LIBRARY", "LSF_TEMP", "SPEC_EMICLEAN", "REGUL", "FIXED", "SPEC_MASK", "MC_PPXF"):
+        if key in ("REGUL", "FIXED", "SPEC_MASK", "MC_PPXF") and key not in sfh and key not in header:
+            continue
         actual, wanted = header[key], sfh[key]
         if key == "LIBRARY":
             actual, wanted = str(actual).rstrip("/"), str(wanted).rstrip("/")

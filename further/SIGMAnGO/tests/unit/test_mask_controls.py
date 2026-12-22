@@ -8,7 +8,7 @@ import pytest
 
 from scripts import check_masks as checks
 from sigmango.io.inputs import CHECKOUT
-from sigmango.metallicity.curti20 import calculate
+from sigmango.metallicity.curti20 import calculate_v1
 from sigmango.metallicity.strong_lines import abundances
 from sigmango.regions import select_regions
 
@@ -21,7 +21,7 @@ def quality():
     raw["NII6583"][0][0, 2] = np.nan
     reg = select_regions(raw, raw)
     values, flags = abundances(raw)
-    c20 = calculate(raw, values["O_H_D16"])
+    c20 = calculate_v1(raw, values["O_H_D16"])
     m = {**reg.masks, **reg.classes, **reg.diagnostics, **flags, "KEEP": np.ones((1, 3), bool)}
     for key, q in reg.quality.items():
         m[key + "_GOOD"] = q.good

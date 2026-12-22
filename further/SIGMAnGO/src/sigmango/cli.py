@@ -107,7 +107,7 @@ def main(argv=None) -> int:
         if args.action in ("inspect", "validate"):
             product = read_fresh(args.manifest, args.module)
             record = product.provenance
-            result = dict(run=record["run"], build=record["build"], schema=record["schema"],
+            result = dict(run=record["run"], build=record["build"], schema=product.schema,
                           module=args.module, verified=True)
             if args.action == "inspect":
                 result["images"] = {k: [v.dtype.name, *v.shape] for k, v in product.images.items()}

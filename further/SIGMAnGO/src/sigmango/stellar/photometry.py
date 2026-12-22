@@ -121,7 +121,6 @@ def _photometry(path, grid, shape, row_block_size, metadata):
     opener = gzip.open if compressed else open
     size = None if compressed else path.stat().st_size
     seen = set()
-    variance = None
     with opener(path, "rb") as stream:
         while stream.peek(1):
             header = fits.Header.fromfile(stream)
@@ -148,7 +147,7 @@ def _photometry(path, grid, shape, row_block_size, metadata):
                 elif "DATA" not in seen:
                     raise ValueError("Expected DATA before STAT in the observed MUSE cube")
                 elif dims != (len(wave), *shape):
-                    metadata["stat_status"] = "shape_mismatch"
+                    raise ValueError("STAT and DATA shape mismatch")
                 else:
                     _check_unit(name, header, metadata)
                     if "CTYPE1" in header or "CTYPE2" in header:
@@ -164,17 +163,17 @@ def _photometry(path, grid, shape, row_block_size, metadata):
                 raise ValueError("Truncated FITS extension")
     if "DATA" not in seen:
         raise ValueError("Missing DATA extension")
+    if "STAT" not in seen:
+        raise ValueError("Missing STAT variance extension in the observed MUSE cube")
 
     good = retained >= _MIN_SUPPORT
     metadata["accepted_support_pixels"] = int(np.count_nonzero(good))
-    flux_err = np.full(shape, np.nan)
     with np.errstate(divide="ignore", invalid="ignore"):
         maggies = np.where(good, flux / retained, np.nan)
-        if variance is not None:
-            # STAT eligibility is independent. The divisor is the DATA support.
-            ok = good & (stat_fraction >= _MIN_SUPPORT)
-            maggies_var = np.where(ok, variance / retained**2, np.nan)
-            flux_err = _F0 * np.sqrt(np.where(maggies_var >= 0, maggies_var, np.nan))
+        # STAT eligibility is independent. The divisor is the DATA support.
+        ok = good & (stat_fraction >= _MIN_SUPPORT)
+        maggies_var = np.where(ok, variance / retained**2, np.nan)
+        flux_err = _F0 * np.sqrt(np.where(maggies_var >= 0, maggies_var, np.nan))
         mag = np.where(maggies > 0, -2.5 * np.log10(maggies), np.nan).astype(np.float32)
     return _F0 * maggies, flux_err, np.isfinite(mag)
 
@@ -188,20 +187,12 @@ def _bin_photometry(bins, flux, flux_err, phot_valid, metadata):
     total = np.bincount(inverse, weights=values)
     mean = total / count
 
-    # The frozen estimator uses the sample scatter of the mean and assigns
-    # zero scatter to a singleton bin. Keep its order of floating-point operations.
-    sum_sq = np.bincount(inverse, weights=values**2)
-    sample_var = np.zeros(len(ids))
-    multi = count > 1
-    sample_var[multi] = (sum_sq[multi] - total[multi]**2 / count[multi]) / (count[multi] - 1)
-    scatter = np.sqrt(np.where(sample_var >= 0, sample_var, 0.)) / np.sqrt(count)
-
     valid_err = np.isfinite(values) & np.isfinite(errors)
     nerr = np.bincount(inverse[valid_err], minlength=len(ids))
     variance = np.bincount(inverse[valid_err], weights=errors[valid_err]**2, minlength=len(ids))
     stat = np.divide(np.sqrt(variance), nerr, out=np.full(len(ids), np.nan), where=nerr > 0)
     use_stat = np.isfinite(stat) & (stat >= 0)
-    mean_err = np.where(use_stat, stat, scatter)
+    mean_err = np.where(use_stat, stat, np.nan)
     with np.errstate(divide="ignore", invalid="ignore"):
         mag = -2.5 * np.log10(mean / _F0)
         mag_err = np.where((mean > 0) & np.isfinite(mean_err),
@@ -215,9 +206,19 @@ def _bin_photometry(bins, flux, flux_err, phot_valid, metadata):
     metadata.update(total_flux_uncorrected=float(np.nansum(np.where(phot_valid, flux, np.nan))),
                     phot_valid_pixels=int(phot_valid.sum()), bin_valid_pixels=int(member.sum()),
                     stat_pixels=int(valid_err.sum()), stat_bins=int(use_stat.sum()),
-                    scatter_bins=int((~use_stat).sum()), singleton_bins=int((count == 1).sum()))
+                    missing_stat_bins=int((~use_stat).sum()), singleton_bins=int((count == 1).sum()))
     return {"MAGNITUDE_R_UNCORRECTED": image(mag), "MAGNITUDE_R_UNCORRECTED_ERR": image(mag_err),
             "PHOT_VALID": phot_valid, "PHOT_BIN_VALID": member, "PHOT_USE_STAT": image(use_stat, flag=True)}
+
+
+def project_cube(cube_path, grid, shape, row_block_size):
+    """Project DATA and STAT once, before grouping by fit-specific spatial bins."""
+    metadata = dict(filter="bessell-R", effective_um=.64, stat_bunit="", assumed_units=[],
+                    total_flux_unit="erg s-1 cm-2 Hz-1", data_unit="1e-20 erg s-1 cm-2 Angstrom-1",
+                    stat_unit="1e-40 erg2 s-2 cm-4 Angstrom-2",
+                    min_filter_support_fraction=_MIN_SUPPORT, row_block_size=int(row_block_size),
+                    variance_model="independent spectral samples and spaxels")
+    return _photometry(Path(cube_path), grid, shape, row_block_size, metadata), metadata
 
 
 def compute_photometry(cube_path, bins, grid, *, row_block_size=16):
@@ -232,11 +233,5 @@ def compute_photometry(cube_path, bins, grid, *, row_block_size=16):
     validate_bins(bins)
     if not isinstance(row_block_size, (int, np.integer)) or row_block_size < 1:
         raise ValueError("row_block_size must be a positive integer")
-    metadata = dict(filter="bessell-R", effective_um=.64, has_stat=False, stat_status="missing",
-                    stat_bunit="", assumed_units=[], total_flux_unit="erg s-1 cm-2 Hz-1",
-                    data_unit="1e-20 erg s-1 cm-2 Angstrom-1", stat_unit="1e-40 erg2 s-2 cm-4 Angstrom-2",
-                    min_filter_support_fraction=_MIN_SUPPORT, row_block_size=int(row_block_size),
-                    variance_model="independent spectral samples and spaxels",
-                    scatter_fallback="sample standard error, zero for a singleton")
-    measurements = _photometry(Path(cube_path), grid, bins.shape, int(row_block_size), metadata)
+    measurements, metadata = project_cube(cube_path, grid, bins.shape, int(row_block_size))
     return _bin_photometry(bins, *measurements, metadata), metadata

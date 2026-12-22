@@ -1,6 +1,6 @@
 """Independent checks for inherited maps, archive conversions and native spatial products."""
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 
@@ -9,10 +9,10 @@ from astropy.io import fits
 from sigmango import Galaxy, Run, read_fresh
 from sigmango.coverage import LineCoverage
 from sigmango.io.development import GAS_FRONT, development_layout
-from sigmango.io.fresh import _spec
+from sigmango.io.fresh import GAS_REDDENING_NAMES, GAS_SFR_VERSIONS, _spec
 from sigmango.io.inputs import choose_fits
 from sigmango.io.provenance import fingerprint
-from sigmango.pipeline import _gas_layout, _stellar_layout, sources
+from sigmango.pipeline import _gas_layout, sources
 
 from .build_schema import ROLES
 from .compare_products import compare_image
@@ -175,22 +175,41 @@ def fresh_layout(path, run, module, doc, coverage):
     layout = development_layout(schema, label(run), module, coverage=coverage)
     if module == "gas":
         layout = _gas_layout(layout)
-        if (tuple(info["quality"][:len(GAS_FRONT)]) != GAS_FRONT
+        if info.get("schema") in GAS_SFR_VERSIONS:
+            prefix = ("BALMER", "NII_BPT", "SII_BPT", "HII", "HII+COMP", "SFR_UPPER")
+        elif info.get("schema") == "0.4":
+            prefix = ("BALMER", "NII_BPT", "SII_BPT", "HII", "HII+COMP", "UPPER", "SUBSTITUTED")
+        elif info.get("schema") == "0.3":
+            prefix = ("BALMER", "NII_BPT", "SII_BPT", "HII", "HII+COMP",
+                      "UNCLASSIFIED1", "UNCLASSIFIED2", "UPPER", "SUBSTITUTED")
+        else:
+            prefix = GAS_FRONT[2:] if "schema" in info else GAS_FRONT
+        if (tuple(info["quality"][:len(prefix)]) != prefix
                 or product.metadata["coverage"] != coverage.describe()
                 or any(coverage.missing_for(k) for k in info["order"])):
             raise ValueError("Wrong gas mask prefix or wavelength inventory")
     elif module == "stellar":
-        layout = _stellar_layout(layout)
+        if "schema" in info:
+            layout = schema.native_stellar
+        else:
+            luminosities = {k: schema.native_stellar.additions[k] for k in ("L_R", "L_R_ERR")}
+            layout = replace(layout, additions=luminosities)
     file = path.parent / info["path"]
     with fits.open(file, mode="denywrite", do_not_scale_image_data=True) as hdus:
         hdus.verify("exception")
         expected = dict(CUBEID=run.cube, RUN=run.band, BUILD=path.parents[2].name, SCHEMAV=schema.version)
+        if module == "gas" and "schema" in info:
+            expected["SCHEMAV"] = info["schema"]
         if module == "stellar":
             expected.update(VARIANT=run.variant, RUN_ID=run.run_id)
+            if "schema" in info:
+                if doc["provenance"]["build"] != expected.pop("BUILD"):
+                    raise ValueError("Wrong stellar build identity")
+                expected["SCHEMAV"] = schema.native_stellar.version
         if any(hdus[0].header[k] != v for k, v in expected.items()):
             raise ValueError("Wrong primary run identity")
         for h in hdus[1:]:
-            key = h.name
+            key = GAS_REDDENING_NAMES.get(h.name, h.name) if module == "gas" else h.name
             unit, scale, physical, dtype = _spec(layout, key, product.images[key])
             section = "quality" if key in info["quality"] else "measurement"
             if (h.header["BUNIT"], h.header["SCALE"], h.header["PHYSUNIT"],
@@ -199,7 +218,7 @@ def fresh_layout(path, run, module, doc, coverage):
                 raise ValueError(f"Wrong type, unit or section at {key}")
         summary = dict(hdus=len(hdus), shape=list(hdus[1].shape), quality=len(info["quality"]))
     if module == "gas":
-        summary["selected"] = {key: int(product.masks[key].sum()) for key in ("HII", "SF")}
+        summary["selected"] = {key: int(product.masks[key].sum()) for key in ("HII", product.image_name("SF"))}
     return summary
 
 

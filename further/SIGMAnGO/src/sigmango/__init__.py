@@ -1,6 +1,6 @@
 """MAUVE value-added products from nGIST outputs."""
 
-__version__ = "0.1.0rc1"
+__version__ = "0.1.0rc1+stellar.2"
 
 from .io.inputs import Layout
 from .io.fresh import read_fresh

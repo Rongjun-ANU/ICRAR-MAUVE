@@ -22,8 +22,10 @@ HII, SF and any other spatial selection.
 | [NebulaBayes](nebulabayes.md) | `MODEL_CORR_INPUT_OK` | `NB_FLAG`, `NB_VALID`, `NB_OH_RELIABLE`, `NB_LOGU_RELIABLE`, `NB_LOGPK_RELIABLE` | Apply the reliability flag for the parameter being analysed. An open limit retains its signed infinity in FITS. |
 | [JY22](jy22.md) | `MODEL_RAW_INPUT_OK` | `JY22_FLAG`, `JY22_VALID`, `JY22_FIT_OK` | The local fit check requires minimum χ² ≤ 25. Check edge bits 1 and 2 separately. |
 
-Boolean selections are in `gas.masks`. Signed model fields are in
-`gas.images`. Compare a validity flag explicitly with 1. Casting it to
+Boolean selections are in `gas.masks`. Full gas files from schema 0.6
+recover [eligibility](model-inputs.md#eligibility-and-line-order) from
+the corresponding `*_VALID != -99`, including status 0. Signed model fields
+are in `gas.images`. For a valid solution compare the flag with 1. Casting it to
 Boolean would also select the missing code −99. A regional view applies
 the region to each model field and preserves missing values as −99 for
 integers and NaN for floating-point fields. Apply the desired quality
