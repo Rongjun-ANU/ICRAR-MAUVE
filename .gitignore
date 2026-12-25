@@ -58,6 +58,7 @@ extended/MAUVE_all_R.png
 MAUVE/Rongjun_rFMR_Virgo_Mauve_Presentation.pdf
 extended/MAUVE_all_R.tiff
 # Ignore private files and folders
+paper2*.*
 Doc/
 EAS2026/private/
 EAS2026/receipts/
@@ -81,3 +82,7 @@ RSWA John Glover /
 
 # ignore the ICRAR_HDR_Retreat_2026 folder
 ICRAR_HDR_Retreat_2026/
+
+# Independent SIGMAnGO development and public release repositories
+/further/sigmango-full/
+/SIGMAnGO/
