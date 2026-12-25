@@ -352,6 +352,25 @@ Changes (2026-12-18)
 * Adopt zero gas E(B-V) for resolved Balmer non-detections. Leave their
   line fluxes and measurement errors unchanged and flag the unavailable
   E(B-V) uncertainty with NaN. Keep the Halpha floor specific to SFR.
+
+Changes (2026-12-23)
+-----------------------
+* Use [S II]/Halpha in Curti et al. (2020) O3S2 for the individual and
+  combined maps and all three integrated spectra. Propagate Halpha and
+  Hbeta errors once each in the existing independent-line approximation.
+* Sum four distinct red [O II] emissivities for O+/H+ in both temperature
+  branches and the integrated measurements. Record the recipes in the
+  primary header and the run log.
+* Restrict [S II] inversion to the decreasing branch at 10,000 K. Bound
+  densities and perturbations to 20-100000 cm^-3. Use the larger excursion
+  and account for shared reddening in the resolved doublet ratio.
+* Accept either nGIST spelling of [S III] 9069 for the measured-temperature
+  path. Invert the measured 6312/9069 ratio directly. Keep SIII9068
+  as the label for derived images.
+* Leave empty line sums and all-missing aperture errors as NaN. Preserve
+  measured zeroes and the separate per-line flux and error footprints.
+  Keep central plasma solutions when a required uncertainty is missing,
+  with NaN for the affected propagated errors.
 """
 
 # ------------------------------------------------------------------
@@ -382,6 +401,11 @@ mw_rv = 3.1  # Used only when extinction_law is "mw"/"ccm89".
 # PyNeb-based Te products. Set False only if you deliberately want to run the
 # legacy strong-line products without electron-density/direct-method outputs.
 ENABLE_TE_METALLICITY_PRODUCTS = True
+
+# nGIST 7318.92, 7319.99, 7329.67 and 7330.73 Angstrom, in that order.
+# Passing the truncated HDU labels to PyNeb repeats two transitions.
+OII_RED_EXPRESSION = "I(5,2)+I(4,2)+I(5,3)+I(4,3)"
+SIII_TE_EXPRESSION = "I(5,4)/I(4,2)"  # 6312/9069
 
 # HII-region photoionisation-grid products. model_grid_compat.py is required
 # only by the legacy pyqz and NebulaBayes packages; JY22 is implemented by the
@@ -1109,6 +1133,11 @@ with fits.open(src) as hdul:
     gas_line_maps: dict[str, np.ndarray] = {}
     available_hdu_names = {hdu.name for hdu in hdul}
 
+    sulphur_names = {k.split("_")[0] for k in available_hdu_names
+                     if k in {"SIII9068_FLUX", "SIII9068_FLUX_ERR",
+                              "SIII9069_FLUX", "SIII9069_FLUX_ERR"}}
+    if len(sulphur_names) > 1:
+        raise ValueError("Ambiguous [S III] 9069 flux and error labels")
     for hdu in hdul:
         ext_name = hdu.name
         if not ext_name.endswith("_FLUX"):
@@ -1129,9 +1158,11 @@ with fits.open(src) as hdul:
                 f"{flux_data.shape}/{err_data.shape}, expected {map_shape}"
             )
 
+        if line_base == "SIII9069":
+            line_base = "SIII9068"
         gas_line_bases.append(line_base)
-        gas_line_maps[flux_name] = flux_data
-        gas_line_maps[err_name] = err_data
+        gas_line_maps[f"{line_base}_FLUX"] = flux_data
+        gas_line_maps[f"{line_base}_FLUX_ERR"] = err_data
 
     GAS_LINE_BASES = tuple(gas_line_bases)
     missing_required = [
@@ -1504,12 +1535,15 @@ def apply_metallicity_range(values, errors=None, low=7.63, high=9.23):
     return values_out, errors_out
 
 
+def integrated_flux(values, mask=None):
+    """Keep a measured sum of zero distinct from an empty aperture."""
+    selected = np.asarray(values) if mask is None else np.where(mask, values, np.nan)
+    return np.nansum(selected) if np.isfinite(selected).any() else np.nan
+
+
 def integrated_flux_error(flux_err_map, mask=None, flux=None, ebv=None, k=None, ebv_err=None):
-    """Quadrature-sum a line-flux error map and optionally dust-correct the result."""
-    if mask is None:
-        err = np.sqrt(np.nansum(flux_err_map**2))
-    else:
-        err = np.sqrt(np.nansum(np.where(mask, flux_err_map, np.nan)**2))
+    """Add available spaxel variances before applying the shared extinction."""
+    err = np.sqrt(integrated_flux(np.square(flux_err_map), mask))
     if ebv is not None and k is not None:
         if flux is None:
             flux = np.nan
@@ -1663,6 +1697,11 @@ def quadrature_sum(*arrays):
         total += np.where(np.isfinite(arr), arr**2, 0.0)
         valid |= np.isfinite(arr)
     return np.where(valid, np.sqrt(total), np.nan)
+
+
+def complete_quadrature(*errors):
+    """Propagate a line sum only when every component has an uncertainty."""
+    return np.sqrt(sum(np.square(error) for error in errors))
 
 
 def positive_ratio(numerator, denominator):
@@ -1924,42 +1963,76 @@ def sii_density_from_ratio_lookup(
         n_grid=n_grid,
     )
 
-    order = np.argsort(ratio_grid)
-    sorted_ratio = ratio_grid[order]
-    sorted_density = density_grid[order]
-    low_ratio = sorted_ratio[0]
-    high_ratio = sorted_ratio[-1]
-
-    interp_density = np.interp(
-        ratio[valid],
-        sorted_ratio,
-        sorted_density,
-        left=np.nan,
-        right=min_density,
-    )
-    interp_density = np.where(
-        ratio[valid] >= high_ratio,
-        min_density,
-        np.where(ratio[valid] < low_ratio, np.nan, interp_density),
-    )
-    result[valid] = interp_density
+    if (not np.all(np.diff(density_grid) > 0) or not np.all(np.diff(ratio_grid) < 0)
+            or not np.allclose(density_grid[[0, -1]], [min_density, max_density], rtol=1e-12)):
+        raise ValueError("Expected a decreasing [S II] ratio on the requested density interval")
+    x, y = ratio_grid[::-1], density_grid[::-1]
+    result[valid] = np.interp(ratio[valid], x, y, left=max_density, right=min_density)
 
     if exact_high_density:
-        exact_mask = valid & (
-            ~np.isfinite(result) |
-            (np.isfinite(result) & (result >= exact_high_density_threshold))
-        )
-        for iy, ix in zip(*np.where(exact_mask)):
-            try:
-                exact_density = atom.getTemDen(
-                    ratio[iy, ix], tem=tem, wave1=6716, wave2=6731
-                )
-                if np.isfinite(exact_density) and exact_density > 0:
-                    result[iy, ix] = exact_density
-            except Exception:
-                pass
+        from scipy.optimize import brentq
+
+        # The same ratio can recur at much higher densities. Stay between
+        # the two adjacent table nodes, including during error propagation.
+        exact_mask = valid & (result >= exact_high_density_threshold) & (ratio >= x[0]) & (ratio <= x[-1])
+        values, inverse = np.unique(ratio[exact_mask], return_inverse=True)
+        solved = np.empty_like(values)
+
+        def residual(density, target):
+            f1 = atom.getEmissivity(tem, density, wave=6716)
+            f2 = atom.getEmissivity(tem, density, wave=6731)
+            return float(f1 / f2) - target
+
+        for j, target in enumerate(values):
+            i = np.searchsorted(x, target)
+            solved[j] = y[i] if x[i] == target else brentq(residual, y[i], y[i-1], args=(target,))
+        result[exact_mask] = solved[inverse.ravel()]
 
     return (result, exact_mask) if return_exact_mask else result
+
+
+def sii_density_measurement(atom, ratio, error, valid):
+    """Bound both ratio endpoints and report the largest density excursion."""
+    central, refined = sii_density_from_ratio_lookup(
+        atom, ratio, valid, exact_high_density=True, return_exact_mask=True
+    )
+    use = np.isfinite(central) & np.isfinite(error) & (error >= 0)
+    # A nonpositive lower endpoint crosses the high-density boundary.
+    low = sii_density_from_ratio_lookup(
+        atom, np.maximum(ratio - error, 1.e-30), use, exact_high_density=True
+    )
+    high = sii_density_from_ratio_lookup(atom, ratio + error, use, exact_high_density=True)
+    return central, np.maximum(abs(low - central), abs(high - central)), refined
+
+
+def sii_ratio_uncertainty(ratio, doublet, balmer, measured, power, intrinsic):
+    """Propagate the shared Balmer decrement once in the resolved [S II] ratio."""
+    (a, da), (b, db) = doublet
+    (ha, ea), (hb, eb) = balmer
+    with np.errstate(divide="ignore", invalid="ignore"):
+        variance = (da / a)**2 + (db / b)**2
+        above = measured & (ha / hb > intrinsic)
+        variance[above] += power**2 * ((ea[above]/ha[above])**2 + (eb[above]/hb[above])**2)
+        result = ratio * np.sqrt(variance)
+    # With no measured decrement E(B-V) is fixed at zero. At the measured
+    # floor use the same four streams as SIGMAnGO, one fit per distinct bin.
+    floor = measured & ~above & np.isfinite(ratio) & (ratio > 0)
+    if floor.any():
+        draws = np.random.default_rng(741).standard_normal((6, 32768))[[0, 1, 4, 5]]
+        data = np.column_stack([v[floor] for v in (ha, ea, hb, eb, a, da, b, db)])
+        rows, idx = np.unique(data, axis=0, return_inverse=True)
+        errors = np.empty(len(rows))
+        for start in range(0, len(rows), 24):
+            block = rows[start:start + 24]
+            h, g, u, v = block[:, ::2].T[..., None] + block[:, 1::2].T[..., None] * draws[:, None, :]
+            with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                simulated = (u / v) * np.maximum(h / g / intrinsic, 1.)**power
+            simulated[(h <= 0) | (g <= 0) | (u <= 0) | (v <= 0) | ~np.isfinite(simulated)] = np.nan
+            lo, hi = np.nanpercentile(simulated, [16, 84], axis=1, overwrite_input=True)
+            centre = block[:, 4] / block[:, 6]
+            errors[start:start + len(block)] = np.maximum(centre - lo, hi - centre)
+        result[floor] = errors[idx.ravel()]
+    return result
 
 
 def pyneb_ion_abundance_map(atom, int_ratio, tem, den, valid_mask, *, to_eval):
@@ -2029,13 +2102,14 @@ def pyneb_ion_abundance_error_map(
     err_tem = finite_difference_error(abund_tem_low, abund_tem_high, valid)
 
     den_low = np.where(np.isfinite(den_err), np.maximum(den - den_err, 20.0), np.nan)
-    den_high = np.where(np.isfinite(den_err), den + den_err, np.nan)
+    den_high = np.where(np.isfinite(den_err), np.minimum(den + den_err, 1.e5), np.nan)
     abund_den_low = pyneb_ion_abundance_map(atom, int_ratio, tem, den_low, valid, to_eval=to_eval)
     abund_den_high = pyneb_ion_abundance_map(atom, int_ratio, tem, den_high, valid, to_eval=to_eval)
     err_den = finite_difference_error(abund_den_low, abund_den_high, valid)
 
     total_err = quadrature_sum(err_ratio, err_tem, err_den)
-    return central, np.where(valid & np.isfinite(total_err), total_err, np.nan)
+    measured = np.isfinite(int_ratio_err) & np.isfinite(tem_err) & np.isfinite(den_err)
+    return central, np.where(valid & measured & np.isfinite(total_err), total_err, np.nan)
 
 
 def finite_difference_error(low_values, high_values, central_mask):
@@ -2417,49 +2491,34 @@ O_H_O3N2_C20, O_H_O3N2_C20_ERR = apply_metallicity_range(
 )
 
 # O3S2-C20 (Curti et al. 2020) metallicity calculation function
-def calculate_o3s2_c20_metallicity(hb4861_flux, oiii5006_flux, sii6716_flux, sii6730_flux, 
-                                   hb4861_flux_err, oiii5006_flux_err, sii6716_flux_err, sii6730_flux_err, 
-                                   oh_d16_sf):
-    """Calculate [O/H] using O3S2-C20 calibration from Curti+2020 with error propagation"""
-    # Use basic finite checks on emission lines
-    good_mask = (np.isfinite(hb4861_flux) & np.isfinite(oiii5006_flux) &
-                np.isfinite(sii6716_flux) & np.isfinite(sii6730_flux) &
-                (hb4861_flux > 0) & (oiii5006_flux > 0) &
-                (sii6716_flux > 0) & (sii6730_flux > 0))
-    
-    # Additional checks for positive fluxes and finite errors where O/H is valid
-    good_mask = (good_mask & (hb4861_flux > 0) & (oiii5006_flux > 0) & (sii6716_flux > 0) & (sii6730_flux > 0) &
-                 np.isfinite(hb4861_flux_err) & np.isfinite(oiii5006_flux_err) & 
-                 np.isfinite(sii6716_flux_err) & np.isfinite(sii6730_flux_err))
-    
-    # Initialize output arrays
-    oh_o3s2_c20 = np.full_like(hb4861_flux, np.nan)
-    oh_o3s2_c20_err = np.full_like(hb4861_flux, np.nan)
-    
-    # Calculate line ratios and errors
-    oiii_hb = oiii5006_flux / hb4861_flux
-    sii_total = sii6716_flux + sii6730_flux  # Total [SII] flux
-    sii_total_err = np.sqrt(sii6716_flux_err**2 + sii6730_flux_err**2)  # Error for sum
-    sii_hb = sii_total / hb4861_flux
-    
-    # Calculate O3S2 ratio: ([OIII]/Hβ) / ([SII]/Hβ) = [OIII]/[SII]
-    o3s2_ratio = np.log10(oiii_hb / sii_hb)
-    
-    # Calculate errors for the line ratios using error propagation
-    oiii_hb_err = bpt_error_propagation(oiii5006_flux, hb4861_flux, oiii5006_flux_err, hb4861_flux_err)
-    sii_hb_err = bpt_error_propagation(sii_total, hb4861_flux, sii_total_err, hb4861_flux_err)
-    
-    # Error for O3S2 = log10(OIII/Hb / SII/Hb) = log10(OIII/Hb) - log10(SII/Hb)
-    # Error propagation: sqrt(err1^2 + err2^2) for difference of independent variables
-    o3s2_ratio_err = np.sqrt(oiii_hb_err**2 + sii_hb_err**2)
-    
-    # Apply O3S2-C20 calibration (Curti+2020)
-    # Step 1: Compute R = O3S2 and y = log10(R)
-    R = o3s2_ratio  # This is already log10(O3S2)
-    y = R
-    y_err = o3s2_ratio_err
-    
-    # Step 2: Solve polynomial equation y - (c0 + c1*x + c2*x^2 + c3*x^3 + c4*x^4) = 0 for x
+def calculate_o3s2_c20_metallicity(
+    hb4861_flux, ha6562_flux, oiii5006_flux, sii6716_flux, sii6730_flux,
+    hb4861_flux_err, ha6562_flux_err, oiii5006_flux_err, sii6716_flux_err, sii6730_flux_err,
+    oh_d16_sf,
+):
+    """Invert log10(([O III] 5007/Hbeta) / ([S II] 6717,6731/Halpha))."""
+    good_mask = np.ones_like(hb4861_flux, dtype=bool)
+    for flux, error in (
+        (hb4861_flux, hb4861_flux_err), (ha6562_flux, ha6562_flux_err),
+        (oiii5006_flux, oiii5006_flux_err),
+        (sii6716_flux, sii6716_flux_err), (sii6730_flux, sii6730_flux_err),
+    ):
+        good_mask &= np.isfinite(flux) & (flux > 0) & np.isfinite(error) & (error >= 0)
+
+    oh_o3s2_c20 = np.full_like(hb4861_flux, np.nan, dtype=float)
+    oh_o3s2_c20_err = np.full_like(hb4861_flux, np.nan, dtype=float)
+    sii_total = sii6716_flux + sii6730_flux
+    sii_total_err = np.hypot(sii6716_flux_err, sii6730_flux_err)
+    # This driver propagates corrected line errors as independent, as for O3N2.
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        y = np.log10((oiii5006_flux / hb4861_flux) / (sii_total / ha6562_flux))
+        oiii_hb_err = bpt_error_propagation(
+            oiii5006_flux, hb4861_flux, oiii5006_flux_err, hb4861_flux_err
+        )
+        sii_ha_err = bpt_error_propagation(sii_total, ha6562_flux, sii_total_err, ha6562_flux_err)
+        y_err = np.hypot(oiii_hb_err, sii_ha_err)
+    good_mask &= np.isfinite(y) & np.isfinite(y_err)
+
     # Coefficients from Curti+2020 for O3S2
     c0 = 0.191
     c1 = -4.292
@@ -2504,8 +2563,9 @@ def calculate_o3s2_c20_metallicity(hb4861_flux, oiii5006_flux, sii6716_flux, sii
 
 # Calculate O3S2-C20 metallicity with error propagation
 O_H_O3S2_C20, O_H_O3S2_C20_ERR, o3s2_c20_good_mask = calculate_o3s2_c20_metallicity(
-    HB4861_FLUX_corr, OIII5006_FLUX_corr, SII6716_FLUX_corr, SII6730_FLUX_corr,
-    HB4861_FLUX_ERR_corr, OIII5006_FLUX_ERR_corr, SII6716_FLUX_ERR_corr, SII6730_FLUX_ERR_corr,
+    HB4861_FLUX_corr, HA6562_FLUX_corr, OIII5006_FLUX_corr, SII6716_FLUX_corr, SII6730_FLUX_corr,
+    HB4861_FLUX_ERR_corr, HA6562_FLUX_ERR_corr, OIII5006_FLUX_ERR_corr,
+    SII6716_FLUX_ERR_corr, SII6730_FLUX_ERR_corr,
     O_H_D16)
 # Set O_H_O3S2_C20 to be nan if outside the range of 7.63 and 9.23
 O_H_O3S2_C20, O_H_O3S2_C20_ERR = apply_metallicity_range(
@@ -2924,8 +2984,8 @@ def calculate_combined_c20_metallicity(gal):
     
     # Method 1: O3S2-C20
     oh_o3s2_c20, oh_o3s2_c20_err, mask_o3s2 = calculate_o3s2_c20_metallicity(
-        hb4861_flux, oiii5006_flux, sii6716_flux, sii6730_flux,
-        hb4861_flux_err, oiii5006_flux_err, sii6716_flux_err, sii6730_flux_err, oh_d16_sf
+        hb4861_flux, ha6563_flux, oiii5006_flux, sii6716_flux, sii6730_flux,
+        hb4861_flux_err, ha6563_flux_err, oiii5006_flux_err, sii6716_flux_err, sii6730_flux_err, oh_d16_sf
     )
     
     # Method 2: RS32-C20
@@ -4463,20 +4523,15 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
 
     SII_DENSITY_VALID = TE_DETECTED["SII6716"] & TE_DETECTED["SII6730"]
     SII_DENSITY_RATIO = positive_ratio(SII6716_FLUX_corr, SII6730_FLUX_corr)
-    SII_DENSITY_RATIO_ERR = ratio_linear_error(
-        SII6716_FLUX_corr,
-        SII6730_FLUX_corr,
-        SII6716_FLUX_ERR_corr,
-        SII6730_FLUX_ERR_corr,
-    )
-
-    NE_SII_RAW, NE_SII_EXACT_HIGH_DENSITY = sii_density_from_ratio_lookup(
-        PYNEB_S2,
+    SII_DENSITY_RATIO_ERR = sii_ratio_uncertainty(
         SII_DENSITY_RATIO,
-        SII_DENSITY_VALID,
-        tem=10000.0,
-        exact_high_density=True,
-        return_exact_mask=True,
+        ((SII6716_FLUX, SII6716_FLUX_ERR), (SII6730_FLUX, SII6730_FLUX_ERR)),
+        ((HA6562_FLUX, HA6562_FLUX_ERR), (HB4861_FLUX, HB4861_FLUX_ERR)),
+        Balmer_detected & SII_DENSITY_VALID,
+        (k_SII6716 - k_SII6730) / (k_HB4861 - k_HA6562), R_int,
+    )
+    NE_SII_RAW, NE_SII_ERR, NE_SII_EXACT_HIGH_DENSITY = sii_density_measurement(
+        PYNEB_S2, SII_DENSITY_RATIO, SII_DENSITY_RATIO_ERR, SII_DENSITY_VALID
     )
     sii_low_density_ratio = PYNEB_S2.getLowDensRatio(wave1=6716, wave2=6731)
     NE_SII_FIXED20 = (
@@ -4498,29 +4553,9 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
         np.nan,
     )
 
-    ne_ratio_low = np.maximum(SII_DENSITY_RATIO - SII_DENSITY_RATIO_ERR, 1e-30)
-    ne_ratio_high = SII_DENSITY_RATIO + SII_DENSITY_RATIO_ERR
-    NE_SII_LOW = sii_density_from_ratio_lookup(
-        PYNEB_S2,
-        ne_ratio_low,
-        SII_DENSITY_VALID,
-        tem=10000.0,
-        exact_high_density=True,
-    )
-    NE_SII_HIGH = sii_density_from_ratio_lookup(
-        PYNEB_S2,
-        ne_ratio_high,
-        SII_DENSITY_VALID,
-        tem=10000.0,
-        exact_high_density=True,
-    )
-    NE_SII_LOW = np.where(np.isfinite(NE_SII_LOW) & (NE_SII_LOW >= 20.0), NE_SII_LOW, 20.0)
-    NE_SII_HIGH = np.where(np.isfinite(NE_SII_HIGH) & (NE_SII_HIGH >= 20.0), NE_SII_HIGH, 20.0)
-    NE_SII_ERR = finite_difference_error(NE_SII_LOW, NE_SII_HIGH, SII_DENSITY_VALID)
-    NE_SII_ERR = np.where(NE_SII_FIXED20, 0.0, NE_SII_ERR)
 
     NII_TE_DENOM = NII6548_FLUX_corr + NII6583_FLUX_corr
-    NII_TE_DENOM_ERR = quadrature_sum(NII6548_FLUX_ERR_corr, NII6583_FLUX_ERR_corr)
+    NII_TE_DENOM_ERR = complete_quadrature(NII6548_FLUX_ERR_corr, NII6583_FLUX_ERR_corr)
     NII_TE_RATIO = positive_ratio(NII5754_FLUX_corr, NII_TE_DENOM)
     NII_TE_RATIO_ERR = ratio_linear_error(
         NII5754_FLUX_corr,
@@ -4528,8 +4563,8 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
         NII5754_FLUX_ERR_corr,
         NII_TE_DENOM_ERR,
     )
-    SIII_TE_DENOM = 3.5 * SIII9068_FLUX_corr
-    SIII_TE_DENOM_ERR = 3.5 * SIII9068_FLUX_ERR_corr
+    SIII_TE_DENOM = SIII9068_FLUX_corr
+    SIII_TE_DENOM_ERR = SIII9068_FLUX_ERR_corr
     SIII_TE_RATIO = positive_ratio(SIII6312_FLUX_corr, SIII_TE_DENOM)
     SIII_TE_RATIO_ERR = ratio_linear_error(
         SIII6312_FLUX_corr,
@@ -4541,14 +4576,14 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
         OII7318_FLUX_corr + OII7319_FLUX_corr +
         OII7329_FLUX_corr + OII7330_FLUX_corr
     )
-    OII7325_FLUX_ERR_CORR = quadrature_sum(
+    OII7325_FLUX_ERR_CORR = complete_quadrature(
         OII7318_FLUX_ERR_corr,
         OII7319_FLUX_ERR_corr,
         OII7329_FLUX_ERR_corr,
         OII7330_FLUX_ERR_corr,
     )
     OIII4959_5007_FLUX_CORR = OIII4958_FLUX_corr + OIII5006_FLUX_corr
-    OIII4959_5007_FLUX_ERR_CORR = quadrature_sum(
+    OIII4959_5007_FLUX_ERR_CORR = complete_quadrature(
         OIII4958_FLUX_ERR_corr,
         OIII5006_FLUX_ERR_corr,
     )
@@ -4626,7 +4661,7 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             PYNEB_N2,
             NII_TE_RATIO,
             nii_te_valid,
-            den=NE_SII + NE_SII_ERR,
+            den=np.minimum(NE_SII + NE_SII_ERR, 1.e5),
             to_eval="L(5755)/(L(6548)+L(6584))",
         )
         te_nii_err = quadrature_sum(
@@ -4637,6 +4672,8 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
                 te_nii_den_low, te_nii_den_high, np.isfinite(te_nii)
             ),
         )
+        te_nii_err = np.where(np.isfinite(NII_TE_RATIO_ERR) & np.isfinite(NE_SII_ERR),
+                              te_nii_err, np.nan)
         nii_k25_valid = (
             nii_k25_valid &
             np.isfinite(te_nii) &
@@ -4649,7 +4686,7 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             SIII_TE_RATIO,
             siii_te_valid,
             den=NE_SII,
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            to_eval=SIII_TE_EXPRESSION,
         )
         te_siii = sanitize_temperature_map(te_siii, siii_te_valid)
         te_siii_ratio_low = pyneb_temden_map(
@@ -4657,28 +4694,28 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             np.maximum(SIII_TE_RATIO - SIII_TE_RATIO_ERR, 1e-30),
             siii_te_valid,
             den=NE_SII,
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            to_eval=SIII_TE_EXPRESSION,
         )
         te_siii_ratio_high = pyneb_temden_map(
             PYNEB_S3,
             SIII_TE_RATIO + SIII_TE_RATIO_ERR,
             siii_te_valid,
             den=NE_SII,
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            to_eval=SIII_TE_EXPRESSION,
         )
         te_siii_den_low = pyneb_temden_map(
             PYNEB_S3,
             SIII_TE_RATIO,
             siii_te_valid,
             den=np.maximum(NE_SII - NE_SII_ERR, 20.0),
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            to_eval=SIII_TE_EXPRESSION,
         )
         te_siii_den_high = pyneb_temden_map(
             PYNEB_S3,
             SIII_TE_RATIO,
             siii_te_valid,
-            den=NE_SII + NE_SII_ERR,
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            den=np.minimum(NE_SII + NE_SII_ERR, 1.e5),
+            to_eval=SIII_TE_EXPRESSION,
         )
         te_siii_err = quadrature_sum(
             finite_difference_error(
@@ -4689,6 +4726,8 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             ),
         )
 
+        te_siii_err = np.where(np.isfinite(SIII_TE_RATIO_ERR) & np.isfinite(NE_SII_ERR),
+                               te_siii_err, np.nan)
         te_siii_nii_chain = sanitize_temperature_map(
             brazzini_te_siii_from_nii(te_nii),
             nii_te_valid & np.isfinite(te_nii),
@@ -4728,7 +4767,7 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             NE_SII,
             NE_SII_ERR,
             br24_direct_valid & np.isfinite(te_nii),
-            to_eval="L(7318)+L(7319)+L(7329)+L(7330)",
+            to_eval=OII_RED_EXPRESSION,
         )
         o_doubleplus_br24, o_doubleplus_br24_err = pyneb_ion_abundance_error_map(
             PYNEB_O3,
@@ -4758,7 +4797,7 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             NE_SII,
             NE_SII_ERR,
             nii_oii7325_valid & np.isfinite(te_nii),
-            to_eval="L(7318)+L(7319)+L(7329)+L(7330)",
+            to_eval=OII_RED_EXPRESSION,
         )
         (
             o_doubleplus_nii_oii7325,
@@ -4963,44 +5002,12 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             )
         )
         valid = np.array([[finite_positive(ratio)]])
-        ne_raw_map, exact_mask = sii_density_from_ratio_lookup(
-            PYNEB_S2,
-            as_single_pixel(ratio),
-            valid,
-            tem=10000.0,
-            exact_high_density=True,
-            return_exact_mask=True,
+        ne_map, ne_error_map, exact_mask = sii_density_measurement(
+            PYNEB_S2, as_single_pixel(ratio), as_single_pixel(ratio_err), valid
         )
-        ne_raw = finite_scalar(ne_raw_map)
-        fixed20 = bool(
-            valid[0, 0] and (
-                ratio >= sii_low_density_ratio or
-                (np.isfinite(ne_raw) and ne_raw < 20.0)
-            )
-        )
-        ne = 20.0 if fixed20 else ne_raw
-        ne = ne if np.isfinite(ne) and ne >= 20.0 else np.nan
-
-        ratio_low = max(ratio - ratio_err, 1e-30) if np.isfinite(ratio_err) else np.nan
-        ratio_high = ratio + ratio_err if np.isfinite(ratio_err) else np.nan
-        ne_low = sii_density_from_ratio_lookup(
-            PYNEB_S2,
-            as_single_pixel(ratio_low),
-            np.array([[finite_positive(ratio_low)]]),
-            tem=10000.0,
-            exact_high_density=True,
-        )
-        ne_high = sii_density_from_ratio_lookup(
-            PYNEB_S2,
-            as_single_pixel(ratio_high),
-            np.array([[finite_positive(ratio_high)]]),
-            tem=10000.0,
-            exact_high_density=True,
-        )
-        ne_low = max(finite_scalar(ne_low), 20.0) if np.isfinite(finite_scalar(ne_low)) else 20.0
-        ne_high = max(finite_scalar(ne_high), 20.0) if np.isfinite(finite_scalar(ne_high)) else 20.0
-        ne_err = 0.0 if fixed20 else 0.5 * abs(ne_high - ne_low)
-        ne_err = ne_err if np.isfinite(ne) and np.isfinite(ne_err) else np.nan
+        ne = finite_scalar(ne_map)
+        ne_err = finite_scalar(ne_error_map)
+        fixed20 = bool(valid[0, 0] and ratio >= sii_low_density_ratio)
         return {
             "n_pix": n_pix,
             "value": ne,
@@ -5061,13 +5068,14 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             PYNEB_N2,
             ratio,
             valid,
-            den=ne + ne_err,
+            den=np.minimum(ne + ne_err, 1.e5),
             to_eval="L(5755)/(L(6548)+L(6584))",
         )
         te_err = quadrature_sum(
             finite_difference_error(te_ratio_low, te_ratio_high, np.isfinite(te)),
             finite_difference_error(te_den_low, te_den_high, np.isfinite(te)),
         )
+        te_err = np.where(np.isfinite(ratio_err) & np.isfinite(ne_err), te_err, np.nan)
         return {
             "n_pix": int(np.count_nonzero(valid_mask)),
             "ebv": ebv,
@@ -5084,8 +5092,8 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
         density = compute_integrated_density(valid_mask)
         s6312, s6312_err = line_value(lines, "SIII6312")
         s9068, s9068_err = line_value(lines, "SIII9068")
-        denom = 3.5 * s9068
-        denom_err = 3.5 * s9068_err
+        denom = s9068
+        denom_err = s9068_err
         ratio = positive_ratio(as_single_pixel(s6312), as_single_pixel(denom))
         ratio_err = ratio_linear_error(
             as_single_pixel(s6312),
@@ -5101,7 +5109,7 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             ratio,
             valid,
             den=ne,
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            to_eval=SIII_TE_EXPRESSION,
         )
         te = sanitize_temperature_map(te, valid)
         te_ratio_low = pyneb_temden_map(
@@ -5109,33 +5117,34 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             np.maximum(ratio - ratio_err, 1e-30),
             valid,
             den=ne,
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            to_eval=SIII_TE_EXPRESSION,
         )
         te_ratio_high = pyneb_temden_map(
             PYNEB_S3,
             ratio + ratio_err,
             valid,
             den=ne,
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            to_eval=SIII_TE_EXPRESSION,
         )
         te_den_low = pyneb_temden_map(
             PYNEB_S3,
             ratio,
             valid,
             den=np.maximum(ne - ne_err, 20.0),
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            to_eval=SIII_TE_EXPRESSION,
         )
         te_den_high = pyneb_temden_map(
             PYNEB_S3,
             ratio,
             valid,
-            den=ne + ne_err,
-            to_eval="L(6312)/(L(9069)+2.5*L(9069))",
+            den=np.minimum(ne + ne_err, 1.e5),
+            to_eval=SIII_TE_EXPRESSION,
         )
         te_err = quadrature_sum(
             finite_difference_error(te_ratio_low, te_ratio_high, np.isfinite(te)),
             finite_difference_error(te_den_low, te_den_high, np.isfinite(te)),
         )
+        te_err = np.where(np.isfinite(ratio_err) & np.isfinite(ne_err), te_err, np.nan)
         return {
             "n_pix": int(np.count_nonzero(valid_mask)),
             "ebv": ebv,
@@ -5223,7 +5232,7 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
             ne,
             ne_err,
             valid,
-            to_eval="L(7318)+L(7319)+L(7329)+L(7330)",
+            to_eval=OII_RED_EXPRESSION,
         )
         o_doubleplus, o_doubleplus_err = pyneb_ion_abundance_error_map(
             PYNEB_O3,
@@ -5350,7 +5359,7 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
         f"{ne_sii_fixed_count}/{ne_sii_finite_count} "
         f"({100.0 * ne_sii_fixed_fraction:.1f}%)"
     )
-    print(f"  NE_SII exact high-density fallback pixels: {int(np.count_nonzero(NE_SII_EXACT_HIGH_DENSITY))}")
+    print(f"  NE_SII high-density refinement pixels: {int(np.count_nonzero(NE_SII_EXACT_HIGH_DENSITY))}")
     print(f"  NE_SII_ALL finite pixels: {int(np.count_nonzero(np.isfinite(NE_SII_ALL)))}")
     print(f"  Te(NII) HII pixels: {int(np.count_nonzero(np.isfinite(TE_NII_HII)))}")
     print(f"  Te(NII) SF pixels: {int(np.count_nonzero(np.isfinite(TE_NII_SF)))}")
@@ -5369,12 +5378,12 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
 # ------------------------------------------------------------------
 
 # Sum raw line maps in SF regions first, then apply one integrated BD correction.
-HB4861_FLUX_SF_total = np.nansum(np.where(mask_SF, HB4861_FLUX, np.nan))
-HA6562_FLUX_SF_total = np.nansum(np.where(mask_SF, HA6562_FLUX, np.nan))
-OIII5006_FLUX_SF_total = np.nansum(np.where(mask_SF, OIII5006_FLUX, np.nan))
-NII6583_FLUX_SF_total = np.nansum(np.where(mask_SF, NII6583_FLUX, np.nan))
-SII6716_FLUX_SF_total = np.nansum(np.where(mask_SF, SII6716_FLUX, np.nan))
-SII6730_FLUX_SF_total = np.nansum(np.where(mask_SF, SII6730_FLUX, np.nan))
+HB4861_FLUX_SF_total = integrated_flux(HB4861_FLUX, mask_SF)
+HA6562_FLUX_SF_total = integrated_flux(HA6562_FLUX, mask_SF)
+OIII5006_FLUX_SF_total = integrated_flux(OIII5006_FLUX, mask_SF)
+NII6583_FLUX_SF_total = integrated_flux(NII6583_FLUX, mask_SF)
+SII6716_FLUX_SF_total = integrated_flux(SII6716_FLUX, mask_SF)
+SII6730_FLUX_SF_total = integrated_flux(SII6730_FLUX, mask_SF)
 HB4861_FLUX_ERR_SF_total = integrated_flux_error(HB4861_FLUX_ERR, mask_SF)
 HA6562_FLUX_ERR_SF_total = integrated_flux_error(HA6562_FLUX_ERR, mask_SF)
 OIII5006_FLUX_ERR_SF_total = integrated_flux_error(OIII5006_FLUX_ERR, mask_SF)
@@ -5449,12 +5458,12 @@ else:
 # ------------------------------------------------------------------
 
 # Sum raw line maps in HII regions first, then apply one integrated BD correction.
-HB4861_FLUX_HII_total = np.nansum(np.where(mask_HII, HB4861_FLUX, np.nan))
-HA6562_FLUX_HII_total = np.nansum(np.where(mask_HII, HA6562_FLUX, np.nan))
-OIII5006_FLUX_HII_total = np.nansum(np.where(mask_HII, OIII5006_FLUX, np.nan))
-NII6583_FLUX_HII_total = np.nansum(np.where(mask_HII, NII6583_FLUX, np.nan))
-SII6716_FLUX_HII_total = np.nansum(np.where(mask_HII, SII6716_FLUX, np.nan))
-SII6730_FLUX_HII_total = np.nansum(np.where(mask_HII, SII6730_FLUX, np.nan))
+HB4861_FLUX_HII_total = integrated_flux(HB4861_FLUX, mask_HII)
+HA6562_FLUX_HII_total = integrated_flux(HA6562_FLUX, mask_HII)
+OIII5006_FLUX_HII_total = integrated_flux(OIII5006_FLUX, mask_HII)
+NII6583_FLUX_HII_total = integrated_flux(NII6583_FLUX, mask_HII)
+SII6716_FLUX_HII_total = integrated_flux(SII6716_FLUX, mask_HII)
+SII6730_FLUX_HII_total = integrated_flux(SII6730_FLUX, mask_HII)
 HB4861_FLUX_ERR_HII_total = integrated_flux_error(HB4861_FLUX_ERR, mask_HII)
 HA6562_FLUX_ERR_HII_total = integrated_flux_error(HA6562_FLUX_ERR, mask_HII)
 OIII5006_FLUX_ERR_HII_total = integrated_flux_error(OIII5006_FLUX_ERR, mask_HII)
@@ -5615,8 +5624,8 @@ O_H_O3N2_C20_SF_total = single_pixel_value(_oh)
 O_H_O3N2_C20_SF_total_ERR = single_pixel_value(_err)
 
 _oh, _err, _ = calculate_o3s2_c20_metallicity(
-    _hb_sf, _oiii_sf, _sii6716_sf, _sii6730_sf,
-    _hb_sf_err, _oiii_sf_err, _sii6716_sf_err, _sii6730_sf_err, O_H_D16_SF_total
+    _hb_sf, _ha_sf, _oiii_sf, _sii6716_sf, _sii6730_sf,
+    _hb_sf_err, _ha_sf_err, _oiii_sf_err, _sii6716_sf_err, _sii6730_sf_err, O_H_D16_SF_total
 )
 _oh, _err = apply_metallicity_range(_oh, _err)
 O_H_O3S2_C20_SF_total = single_pixel_value(_oh)
@@ -5797,8 +5806,8 @@ O_H_O3N2_C20_HII_total = single_pixel_value(_oh)
 O_H_O3N2_C20_HII_total_ERR = single_pixel_value(_err)
 
 _oh, _err, _ = calculate_o3s2_c20_metallicity(
-    _hb_hii, _oiii_hii, _sii6716_hii, _sii6730_hii,
-    _hb_hii_err, _oiii_hii_err, _sii6716_hii_err, _sii6730_hii_err,
+    _hb_hii, _ha_hii, _oiii_hii, _sii6716_hii, _sii6730_hii,
+    _hb_hii_err, _ha_hii_err, _oiii_hii_err, _sii6716_hii_err, _sii6730_hii_err,
     O_H_D16_HII_total
 )
 _oh, _err = apply_metallicity_range(_oh, _err)
@@ -5855,12 +5864,12 @@ O_H_S2_C20_HII_total_ERR = single_pixel_value(_err)
 # ------------------------------------------------------------------
 
 # Sum raw line maps in the total region first, then apply one integrated BD correction.
-HB4861_FLUX_total = np.nansum(HB4861_FLUX)
-HA6562_FLUX_total = np.nansum(HA6562_FLUX)
-OIII5006_FLUX_total = np.nansum(OIII5006_FLUX)
-NII6583_FLUX_total = np.nansum(NII6583_FLUX)
-SII6716_FLUX_total = np.nansum(SII6716_FLUX)
-SII6730_FLUX_total = np.nansum(SII6730_FLUX)
+HB4861_FLUX_total = integrated_flux(HB4861_FLUX)
+HA6562_FLUX_total = integrated_flux(HA6562_FLUX)
+OIII5006_FLUX_total = integrated_flux(OIII5006_FLUX)
+NII6583_FLUX_total = integrated_flux(NII6583_FLUX)
+SII6716_FLUX_total = integrated_flux(SII6716_FLUX)
+SII6730_FLUX_total = integrated_flux(SII6730_FLUX)
 
 # Calculate total raw flux errors by error propagation (sqrt of sum of squares).
 HB4861_FLUX_ERR_total = integrated_flux_error(HB4861_FLUX_ERR)
@@ -6042,8 +6051,8 @@ O_H_O3N2_C20_total = single_pixel_value(_oh)
 O_H_O3N2_C20_total_ERR = single_pixel_value(_err)
 
 _oh, _err, _ = calculate_o3s2_c20_metallicity(
-    _hb_total, _oiii_total, _sii6716_total, _sii6730_total,
-    _hb_total_err, _oiii_total_err, _sii6716_total_err, _sii6730_total_err,
+    _hb_total, _ha_total, _oiii_total, _sii6716_total, _sii6730_total,
+    _hb_total_err, _ha_total_err, _oiii_total_err, _sii6716_total_err, _sii6730_total_err,
     O_H_D16_total
 )
 _oh, _err = apply_metallicity_range(_oh, _err)
@@ -6114,6 +6123,22 @@ new_hdul[0].header['SFRCOEF'] = (SFR_HA_CHABRIER_COEFF, 'Halpha SFR coefficient,
 new_hdul[0].header['BPTLIMIT'] = 'Low-S/N non-Balmer lines use measured fluxes, not limit-aware BPT'
 new_hdul[0].header['SFRNOTE'] = 'All-spaxel SFR includes upper-limit substitutions where Balmer QC fails'
 new_hdul[0].header['C20COMB'] = 'ivar+scatter'
+new_hdul[0].header['O3S2DEN'] = ('HA6562', 'Balmer line dividing [S II] in C20 O3S2')
+if ENABLE_TE_METALLICITY_PRODUCTS:
+    new_hdul[0].header['NETEMP'] = (10000., 'Temperature for [S II] density in K')
+    new_hdul[0].header['NEMIN'] = (20., 'Lower density cap in cm-3')
+    new_hdul[0].header['NEMAX'] = (100000., 'Upper density cap in cm-3')
+    new_hdul[0].header['NEERR'] = ('MAXEXCUR', 'Maximum excursion, shared reddening')
+    new_hdul[0].header.add_history(
+        'SII ratio at detected zero reddening: 32768 draws, seed 741.'
+    )
+    print("NE_SII: bounded 20-100000 cm^-3 at 10000 K, maximum excursion")
+print("O3S2DEN = HA6562 (Curti et al. 2020)")
+if ENABLE_TE_METALLICITY_PRODUCTS and all(
+    te_line_availability[line] for line in ("OII7318", "OII7319", "OII7329", "OII7330")
+):
+    new_hdul[0].header['OIIEXPR'] = (OII_RED_EXPRESSION, 'PyNeb red [O II] emissivity sum')
+    print(f"OIIEXPR = {OII_RED_EXPRESSION} (PyNeb {pn.__version__})")
 new_hdul[0].header['BPTMAPS'] = '-1 unknown, 0 unclassified, positives are stable classes'
 new_hdul[0].header['DUSTLAW'] = str(extinction_law)
 if ENABLE_PYQZ_METALLICITY_PRODUCTS or ENABLE_NEBULABAYES_METALLICITY_PRODUCTS:
@@ -6689,12 +6714,12 @@ new_hdul.append(hdu_O_H_COMBINED_C20_HII_ERR)
 
 if ENABLE_TE_METALLICITY_PRODUCTS:
     te_hdu_specs = [
-        ("NE_SII", NE_SII, "cm-3", "PyNeb [S II] 6716/6730 density; finite values below 20 cm-3 are clamped"),
+        ("NE_SII", NE_SII, "cm-3", "PyNeb [S II] 6716/6730 density bounded to 20-100000 cm-3"),
         ("NE_SII_ALL", NE_SII_ALL, "cm-3", "NE_SII where measured; otherwise 20 cm-3 for spatially usable pixels"),
-        ("NE_SII_ERR", NE_SII_ERR, "cm-3", "First-order [S II] density uncertainty from line-ratio error"),
+        ("NE_SII_ERR", NE_SII_ERR, "cm-3", "Maximum density excursion from the bounded [S II] ratio endpoints"),
         ("TE_NII_HII", TE_NII_HII, "K", "HII-gated Te([N II]) from 5755/(6548+6584) using PyNeb"),
         ("TE_NII_HII_ERR", TE_NII_HII_ERR, "K", "First-order Te([N II]) uncertainty from line-ratio and density errors"),
-        ("TE_SIII_BR24_HII", TE_SIII_BR24_HII, "K", "HII-gated Te([S III]) from 6312/(9069+9532); 9532=2.5*9069"),
+        ("TE_SIII_BR24_HII", TE_SIII_BR24_HII, "K", "HII-gated Te([S III]) from measured 6312/9069"),
         ("TE_SIII_BR24_HII_ERR", TE_SIII_BR24_HII_ERR, "K", "First-order Te([S III]) uncertainty from line-ratio and density errors"),
         ("TE_OIII_BR24_HII", TE_OIII_BR24_HII, "K", "Brazzini+2024 Te([O III]) inferred from measured Te([S III])"),
         ("TE_OIII_BR24_HII_ERR", TE_OIII_BR24_HII_ERR, "K", "Includes Brazzini+2024 relation coefficient errors and intrinsic scatter"),
@@ -6716,7 +6741,7 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
         ("O_H_NII_K25_HII_ERR", O_H_NII_K25_HII_ERR, "dex", "Includes Te([N II]) and calibration coefficient uncertainties"),
         ("TE_NII_SF", TE_NII_SF, "K", "SF-gated Te([N II]) from 5755/(6548+6584) using PyNeb"),
         ("TE_NII_SF_ERR", TE_NII_SF_ERR, "K", "First-order Te([N II]) uncertainty from line-ratio and density errors"),
-        ("TE_SIII_BR24_SF", TE_SIII_BR24_SF, "K", "SF-gated Te([S III]) from 6312/(9069+9532); 9532=2.5*9069"),
+        ("TE_SIII_BR24_SF", TE_SIII_BR24_SF, "K", "SF-gated Te([S III]) from measured 6312/9069"),
         ("TE_SIII_BR24_SF_ERR", TE_SIII_BR24_SF_ERR, "K", "First-order Te([S III]) uncertainty from line-ratio and density errors"),
         ("TE_OIII_BR24_SF", TE_OIII_BR24_SF, "K", "Brazzini+2024 Te([O III]) inferred from measured Te([S III]) in SF regions"),
         ("TE_OIII_BR24_SF_ERR", TE_OIII_BR24_SF_ERR, "K", "Includes Brazzini+2024 relation coefficient errors and intrinsic scatter"),
@@ -6748,7 +6773,7 @@ if ENABLE_TE_METALLICITY_PRODUCTS:
 
     te_mask_specs = [
         ("NE_SII_FIXED20", NE_SII_FIXED20, "1 where NE_SII was fixed to 20 cm-3"),
-        ("NE_SII_EXACT_HIDEN", NE_SII_EXACT_HIGH_DENSITY, "1 where NE_SII used exact PyNeb getTemDen high-density fallback"),
+        ("NE_SII_EXACT_HIDEN", NE_SII_EXACT_HIGH_DENSITY, "1 where NE_SII used bounded high-density refinement"),
         ("BR24_DIRECT_VALID_HII", BR24_DIRECT_VALID_HII, "1 where all HII Brazzini+2024 direct-style inputs passed detection gates"),
         ("BR24_DIRECT_VALID_SF", BR24_DIRECT_VALID_SF, "1 where all SF Brazzini+2024 direct-style inputs passed detection gates"),
         ("NII_OII7325_VALID_HII", NII_OII7325_VALID_HII, "1 where all HII NII+OII7325 semi-direct inputs passed detection gates"),
@@ -7415,7 +7440,7 @@ def build_ordered_output_hdul(base_hdus) -> fits.HDUList:
             "NE_SII",
             NE_SII,
             "cm-3",
-            "PyNeb [S II] 6716/6730 density; finite values below 20 cm-3 are clamped",
+            "PyNeb [S II] 6716/6730 density bounded to 20-100000 cm-3",
             refs=True,
         )
         append_ordered_image(
@@ -7431,14 +7456,14 @@ def build_ordered_output_hdul(base_hdus) -> fits.HDUList:
             "NE_SII_ERR",
             NE_SII_ERR,
             "cm-3",
-            "First-order [S II] density uncertainty from line-ratio error",
+            "Maximum density excursion from the bounded [S II] ratio endpoints",
             refs=True,
         )
 
         te_pair_specs = [
             ("TE_NII_HII", "TE_NII_SF", TE_NII_HII, TE_NII_SF, "K", "Te([N II]) from 5755/(6548+6584) using PyNeb"),
             ("TE_NII_HII_ERR", "TE_NII_SF_ERR", TE_NII_HII_ERR, TE_NII_SF_ERR, "K", "First-order Te([N II]) uncertainty"),
-            ("TE_SIII_BR24_HII", "TE_SIII_BR24_SF", TE_SIII_BR24_HII, TE_SIII_BR24_SF, "K", "Te([S III]) from 6312/(9069+9532); 9532=2.5*9069"),
+            ("TE_SIII_BR24_HII", "TE_SIII_BR24_SF", TE_SIII_BR24_HII, TE_SIII_BR24_SF, "K", "Te([S III]) from measured 6312/9069"),
             ("TE_SIII_BR24_HII_ERR", "TE_SIII_BR24_SF_ERR", TE_SIII_BR24_HII_ERR, TE_SIII_BR24_SF_ERR, "K", "First-order Te([S III]) uncertainty"),
             ("TE_OIII_BR24_HII", "TE_OIII_BR24_SF", TE_OIII_BR24_HII, TE_OIII_BR24_SF, "K", "Brazzini+2024 Te([O III]) inferred from Te([S III])"),
             ("TE_OIII_BR24_HII_ERR", "TE_OIII_BR24_SF_ERR", TE_OIII_BR24_HII_ERR, TE_OIII_BR24_SF_ERR, "K", "Brazzini+2024 Te([O III]) uncertainty"),
@@ -7486,7 +7511,7 @@ def build_ordered_output_hdul(base_hdus) -> fits.HDUList:
             "NE_SII_EXACT_HIDEN",
             NE_SII_EXACT_HIGH_DENSITY,
             CARTA_DIMENSIONLESS_BUNIT,
-            "1 where NE_SII used exact PyNeb getTemDen high-density fallback",
+            "1 where NE_SII used bounded high-density refinement",
             dtype=np.int16,
             refs=True,
         )

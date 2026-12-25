@@ -184,6 +184,35 @@ checks are recorded in the validation note.
 `*_gas_bin_maps_further.fits` back to the selected product directory. The
 default extinction law remains Calzetti (2000).
 
+**Abundance correction, 23 December 2026.** New maps and integrated
+spectra use [S II]/Hα in Curti et al. (2020) O3S2. Check the primary
+for `O3S2DEN = HA6562`. When all four red [O II] lines are covered and
+the plasma calculation is enabled, `OIIEXPR` records
+`I(5,2)+I(4,2)+I(5,3)+I(4,3)` in PyNeb. Recompute older O3S2 and
+weighted C20 abundances, their errors and C20 weights before analysis.
+Where the red quartet is available, also recompute O⁺/H⁺ and total
+O/H and their errors. This applies to saved maps and integrated logs.
+The [local audit](sigmango-full/docs/abundance-audit.md) gives the measured shifts
+and a read-only comparison. The SFR calculation is unchanged.
+
+**Missing uncertainties, 23 December 2026.** An empty integrated
+strong-line flux or error now gives NaN. Measured zeroes remain zero.
+Each line retains its own available flux and error samples. Each selected
+spaxel contributes independently to the variance, including spaxels in
+the same bin. A missing component error can leave a plasma measurement
+usable with an unknown uncertainty. Recheck affected C20 weights and
+plasma errors in older results. See the
+[local numerical checks](sigmango-full/docs/calculation-audit.md).
+
+**[S II] density correction, 23 December 2026.** Recompute `NE_SII`,
+`NE_SII_ERR` and any quantities that use them, including temperatures
+and direct oxygen abundances. The old inversion could select a second
+solution above the adopted range. The revised solver bounds the central
+density and the two error endpoints to 20–100,000 cm⁻³ at 10,000 K.
+Look for `NEERR = MAXEXCUR` in the primary. The
+[local plasma and model audit](sigmango-full/docs/plasma-model-audit.md) lists the
+affected extremes and the checks on the integrated measurements.
+
 Run one galaxy with the ICRAR environment as follows:
 
 ```bash
