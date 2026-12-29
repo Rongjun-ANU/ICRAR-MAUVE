@@ -1,0 +1,8 @@
+check,error,limit
+G inverse max abs,8.881784197001252e-16,1e-11
+enrichment kernel max abs,7.105427357601002e-15,1e-10
+root log mass max abs order 91,0.0007098267149689974,0.01
+"slope_logZ max abs n=91,h=0.001",0.0011050479826738568,0.003
+"sigma_logZ_dex max abs n=91,h=0.001",2.2365362321807858e-05,0.003
+"slope_logZ max abs n=61,h=0.0005",4.036704135124136e-07,0.003
+"sigma_logZ_dex max abs n=61,h=0.0005",0.0,0.003

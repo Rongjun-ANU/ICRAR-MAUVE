@@ -1,0 +1,24 @@
+test,n,max_abs,tolerance
+2A age-free bounds at four errors,8,2.575717417130363e-13,1e-09
+2A attainable oxygen,35,1.734723475976807e-18,2e-13
+2B vanishing supply moments,3,7.001700982140822e-15,1e-11
+2B matched variable_,7,2.368505391814324e-11,1e-10
+2B matched exchange_,7,5.684341886080802e-14,1e-10
+2B temporal inversion,6,4.75175454539567e-14,1e-10
+2B beams IC3392,3,0.0,0
+2B beams NGC4654,3,0.0,0
+3A Lyapunov covariance from tabulated physical inputs,2412,8.374612114891988e-11,1e-08
+3A one-way cross-spectrum bounds,4,4.616307336391401e-12,1e-09
+3A joint instantaneous laws,45,0.0,1e-12
+3A cross phase sign,3,1.3877787808e-17,1e-12
+3B sign monotonicity with ties,48,0.0,1e-12
+3B pooled rank decomposition,261,3.0357660829594124e-16,1e-11
+3B archived vs published,12,6.672433669474565e-08,2e-06
+3B live vs saved extended,12,7.212505259701629e-08,2e-06
+4A back-substitution of ages,1008,3.268496584496461e-13,1e-09
+4A lower age floor,1008,5.684341886080802e-14,1e-09
+4A sharp lower,740,2.886579864025407e-15,1e-10
+4A sharp upper,740,3.1086244689504383e-15,1e-10
+4B independent Hankel moments,18,1.4022116801015727e-13,1e-09
+4B recalibrate six summed lines M13,162,5.009881398621019e-14,1e-10
+4B recalibrate six summed lines D16,162,6.854501206899134e-14,1e-10

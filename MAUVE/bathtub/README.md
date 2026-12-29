@@ -1,6 +1,32 @@
 # MAUVE bathtub model
 
-**Start here** · [Four directions for analytical work, 19 December 2026](20261219%20MAUVE%20Bathtub%20Model.md) · [PDF](20261219%20MAUVE%20Bathtub%20Model.pdf) · [Original discussion](https://chatgpt.com/c/6b1cd2dd-f3b0-83ec-aea5-be38f8d5d1f0)
+## Directions 2–4 · One research round · 29 December 2026
+
+**Can the same gas cycle produce both inversions?** Yes, under specific conditions on timing and spatial coherence. A stationary population constrains mean supply even when individual rates remain ambiguous. The molecular gas contribution to the local oxygen–SFR covariance is negative in the stationary one-way model. Efficiency fluctuations can reverse it. Spatial averaging can also reverse the sign while all local slopes stay negative. Neither transition scale follows independently from the available inputs.
+
+* [PI synthesis and assessment](directions234_exploration/SYNTHESIS.pdf) · [Markdown](directions234_exploration/SYNTHESIS.md)
+* [2 · Molecular gas supply](directions234_exploration/direction2/direction2.pdf) · [Markdown](directions234_exploration/direction2/direction2.md)
+* [3 · Resolved inversion and Paper I ranks](directions234_exploration/direction3/direction3.pdf) · [Markdown](directions234_exploration/direction3/direction3.md)
+* [4 · Integrated inversion and spatial averaging](directions234_exploration/direction4/direction4.pdf) · [Markdown](directions234_exploration/direction4/direction4.md)
+* [Reproduction instructions](directions234_exploration/REPRODUCE.md) · [Research reports, reviews and stopping point](directions234_exploration/HANDOFF.md)
+
+## Direction 1 · Final consolidation · 29 December 2026
+
+**The environmental response of gas-phase metallicity in Virgo spirals** · [Research note](direction1_consolidation/direction1.md) · [Typeset PDF](direction1_consolidation/direction1.pdf) · [One page for Barbara and Luca](direction1_consolidation/discussion.pdf) · [Summary source](direction1_consolidation/discussion.md)
+
+**Can the SFR fall while metallicity hardly changes?** Yes, under identifiable conditions. Exact constancy with positive production and supply requires a special initial gas ratio and abundance. A finite tolerance allows a range of chemical contrasts. In one matched pair at 1 Gyr, stripping adds 0.315 dex of SFR suppression and 0.049 dex of enrichment relative to starvation. The stripped region has enriched by 0.142 dex since onset. Lowering the supplied metal fraction from 95% to 50% of the initial value raises the matched enrichment to 0.127 dex. The duration, initial gas imbalance and prompt yield matter. The frequency of these conditions in Virgo remains unknown.
+
+**Which spatial signal survives?** Nearly equal shifts in the mean can accompany opposite changes in gradient, scatter and fixed-radius covariance. Injections into pre-peak maps retain a 0.029 dex aligned abundance contrast but only 0.0035 dex of the ideal 0.0168 dex scatter increase. A directional test needs independent H I evidence for the side losing supply and surviving H II emission on both sides. NGC 4654 shows why compression alone is ambiguous.
+
+**Paper III should first predict the effect of the changing H II footprint.** In the current 30-galaxy sample, the median fraction of reliable area with strict O3N2 measurements falls from 36.1% through 28.6% to 3.0% across inferred stages. Giving NGC 4254 the post-peak radial coverage raises the integrated estimate by 0.010 dex with M13 and 0.036 dex with D16 while preserving every local line ratio. Test for a remaining difference on matched support, giving each galaxy equal weight. Matched controls are scarce. These feasibility tests establish no population enrichment or stripping age.
+
+[Reproduce the analysis](direction1_consolidation/REPRODUCE.md) · [Scripts](direction1_consolidation/scripts/) · [Seven figures](direction1_consolidation/figures/) · [Results tables](direction1_consolidation/tables/) · [Input inventory](direction1_consolidation/tables/inputs.csv) · [Per-galaxy coverage](direction1_consolidation/tables/coverage.csv) · [Numerical checks](direction1_consolidation/tables/verification.csv)
+
+The theoretical consolidation closes Direction 1. The observational tests remain proposals for Paper III. The other three directions and the diagnostic methods in calculations 6–7 remain separate.
+
+## Programme and earlier analytical notes
+
+**Original programme** · [Four directions for analytical work, 19 December 2026](20261219%20MAUVE%20Bathtub%20Model.md) · [PDF](20261219%20MAUVE%20Bathtub%20Model.pdf) · [Original discussion](https://chatgpt.com/c/6b1cd2dd-f3b0-83ec-aea5-be38f8d5d1f0)
 
 Can the gas cycle in a single region explain how metallicity responds to stripping, why its correlation with star formation changes sign across a disc, and how that sign changes when we integrate over a galaxy?
 
@@ -32,7 +58,7 @@ Equations (10)–(15) eliminate the HOLMES and leaked young-star light fractions
 
 Equations (11)–(15) eliminate the two fractions of light for each candidate composition and compact H II ionization parameter. Equation (23) tests whether their effects can be separated locally. Sections 12–13 give two solutions with identical ratios and opposite possible covariance signs in a controlled example. Sections 14–20 examine the stellar constraint, the [S II] doublet, the MAUVE measurements and time-dependent sensitivity.
 
-**Pause for review.** Sections 21–22 on pages 22–23 of the seventh note bring the seven calculations together. A stripping interpretation needs a matched comparison under starvation alone, a known spatial selection and a check that all acceptable spectral solutions support the claimed chemical result. The examples do not assign stripping ages or corrected metal mass fractions to MAUVE galaxies.
+**Review of the seven calculations.** Sections 21–22 on pages 22–23 of the seventh note bring the seven calculations together. A stripping interpretation needs a matched comparison under starvation alone, a known spatial selection and a check that all acceptable spectral solutions support the claimed chemical result. The examples do not assign stripping ages or corrected metal mass fractions to MAUVE galaxies.
 
 For new derivations, write out the physical quantities, derivatives and fractions in full. Show substitutions on separate lines and define each assumption where it enters.
 
@@ -110,4 +136,4 @@ Keep the manuscript and its earlier versions with Paper I. The [July 2025 review
 
 The [23 August stripping derivation](../20260823%20Finite-Thickness%20Arbitrary-Orientation%20Ram%20Pressure%20Stripping%20-%20Full%20Derivation.md) and the [December integrated notebook](../../further/20261208_initial_check_integrated_MZR.ipynb) remain in the wider ICRAR workspace. The September and October scripts also check original inputs there before running.
 
-The project copies were assembled on 22 December 2026. The original notes remain in [MAUVE](../). The PDFs retain their original contents and links. The scripts and saved calculations are included for reference. Their results have not been recomputed as part of this copy.
+The project copies were assembled on 22 December 2026. The original notes remain in [MAUVE](../). The PDFs retain their original contents and links. The consolidation reran the seven December verification scripts without regenerating their archived figures. All new calculations are in [direction1_consolidation](direction1_consolidation/).

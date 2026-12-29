@@ -1,0 +1,14 @@
+target,question,status,evidence
+D2.1,Absolute local rate,NOT IDENTIFIABLE UNDER THE CURRENT ASSUMPTIONS,"Equations (11)–(12), same endpoints and rates 3 and 9"
+D2.2,Spatial variation,NOT IDENTIFIABLE UNDER THE CURRENT ASSUMPTIONS,Swap histories in §4. Equations (9)–(10) need shared inputs
+D2.3,Ordering or bounds,ESTABLISHED UNDER EXPLICIT CONDITIONS,Equations (13)–(14) separate independently timed regions
+D3.1,Negative branch,ESTABLISHED UNDER EXPLICIT CONDITIONS,"Equation (8), fixed efficiency with chemical fluctuations"
+D3.2,Positive branch,ESTABLISHED UNDER EXPLICIT CONDITIONS,"Equations (8) and (19), efficiency or retained gas"
+D3.3,Analytical condition,ESTABLISHED UNDER EXPLICIT CONDITIONS,"Equations (6) and (21), lag covariance or rank criterion"
+D3.4,Numerical density,NOT IDENTIFIABLE UNDER THE CURRENT ASSUMPTIONS,Equation (12) reverses sign with identical driver maps in law
+D3.5,Paper I statistic,PARTIALLY RESOLVED,§§12–13 recover the curve and quantify selection dependence
+D4.1,Negative branch,ESTABLISHED UNDER EXPLICIT CONDITIONS,Equations (3)–(5) and ordered gas distributions
+D4.2,Positive branch,ESTABLISHED UNDER EXPLICIT CONDITIONS,"Equations (6), (10), (14) and (22) allow distinct causes"
+D4.3,Analytical condition,ESTABLISHED UNDER EXPLICIT CONDITIONS,Equation (14) includes redistribution and covariance
+D4.4,Numerical mass,NOT IDENTIFIABLE UNDER THE CURRENT ASSUMPTIONS,"Equations (7), (9), (17) and (19) leave no unique scale"
+D4.5,Local to global,PARTIALLY RESOLVED,Conditional transfer works. Equation (22) breaks necessity
